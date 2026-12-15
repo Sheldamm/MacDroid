@@ -1,9 +1,30 @@
 # tiny-mac-style
 
-A macOS-style XFCE desktop for Debian 13, made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android). It works on a normal Debian XFCE install too.
+**Your Android device, with a Mac-style desktop.**
+
+A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. You get a menu bar, a dock, Spotlight, an app grid and a Dynamic Island. It is made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android), and it works on a normal Debian XFCE install too.
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Debian 13 XFCE](https://img.shields.io/badge/Debian%2013-XFCE-A81D33?logo=debian&logoColor=white)
+![Tested on arm64 PRoot](https://img.shields.io/badge/tested%20on-arm64%20PRoot-3DDC84?logo=android&logoColor=white)
 
 ![Menu bar](screenshots/menubar.png)
 ![Dock](screenshots/dock.png)
+
+## Why tiny-mac-style
+
+Most "macOS themes" stop at colors and icons. tiny-mac-style also brings the way a Mac works:
+
+- **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
+- **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
+- **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
+- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar.
+- **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
+- **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
+- **Pinned theme versions.** WhiteSur theme, icons, cursors and wallpaper are fetched at fixed versions, so every install gets the same look.
+- **Open source** under the MIT license.
+
+**[Install it in three commands →](#install)**
 
 ## What you get
 
@@ -93,6 +114,10 @@ These stay installed, and you can remove them by hand:
 - themes in `~/.themes`, icons and cursors in `~/.local/share/icons`;
 - the packages installed with apt;
 - the patched rofi. To go back to Debian's version: `sudo apt-mark unhold rofi && sudo apt install --reinstall rofi=<debian version>`.
+
+## Like it?
+
+If tiny-mac-style makes your device feel like a Mac, give the repository a star. Issues and pull requests are welcome.
 
 ## Credits
 
