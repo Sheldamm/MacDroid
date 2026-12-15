@@ -106,6 +106,7 @@ struct Atoms {
     frame: Atom,
     workarea: Atom,
     pid: Atom,
+    gtk_frame: Atom,
 }
 
 struct Watch {
@@ -124,8 +125,9 @@ struct Watch {
 thread_local! {
     static WATCH: RefCell<Option<Watch>> = const { RefCell::new(None) };
     static PENDING: Cell<bool> = const { Cell::new(false) };
-    static ON_CHANGE: RefCell<Option<Box<dyn Fn(bool)>>> = const { RefCell::new(None) };
-    static COVERED: Cell<Option<bool>> = const { Cell::new(None) };
+    static ON_CHANGE: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+    /// (a window under the island, the top window fills the screen), as last seen
+    static COVERED: Cell<Option<(bool, bool)>> = const { Cell::new(None) };
 }
 
 impl Watch {
@@ -166,8 +168,9 @@ impl Watch {
         self.longs(w, self.atoms.pid, XA_CARDINAL).and_then(|v| v.first().copied()) != Some(mine)
     }
 
-    /// Does a shown window on this workspace reach under the island?
-    fn covered(&mut self) -> bool {
+    /// What the windows on this workspace do: (one reaches under the island,
+    /// the top one fills the whole screen).
+    fn look_at_windows(&mut self) -> (bool, bool) {
         let list = self.longs(self.root, self.atoms.stacking, XA_WINDOW).unwrap_or_default();
         let now: HashSet<Window> = list.iter().copied().collect();
         for w in now.difference(&self.clients).copied().collect::<Vec<_>>() {
@@ -177,10 +180,10 @@ impl Watch {
                 continue;
             }
             self.watched.insert(w);
-            // moves, resizes (maximize, tiling), minimize and workspace
-            // switches all come as structure events (configure, map, unmap);
-            // property events would also bring every title change (a terminal's
-            // spinner changes its title several times a second)
+            // moves, resizes (maximize, tiling, full screen), minimize and
+            // workspace switches all come as structure events (configure, map,
+            // unmap); property events would also bring every title change (a
+            // terminal's spinner changes its title several times a second)
             self.listen(w, STRUCTURE_NOTIFY);
         }
         self.watched.retain(|w| now.contains(w));
@@ -188,46 +191,64 @@ impl Watch {
         let current = self.longs(self.root, self.atoms.current, XA_CARDINAL).and_then(|v| v.first().copied()).unwrap_or(0);
         // the menu bar's bottom: windows are kept below it
         let bar = self.longs(self.root, self.atoms.workarea, XA_CARDINAL).and_then(|v| v.get(1).copied()).unwrap_or(0) as f64;
+        let mut ra: XWindowAttributes = unsafe { std::mem::zeroed() };
+        unsafe { XGetWindowAttributes(self.x, self.root, &mut ra) };
+        let (sw, sh) = (ra.width as f64, ra.height as f64);
         let (left, right, bottom) = self.zone;
+        let mut under = false;
+        let mut full = false;
+        // bottom to top: the last one seen is the top window
         for &w in &list {
-            if !self.app_window(w) {
-                continue;
-            }
-            if self.longs(w, self.atoms.state, XA_ATOM).map_or(false, |s| s.contains(&self.atoms.hidden)) {
-                continue; // minimized
-            }
-            if let Some(d) = self.longs(w, self.atoms.desktop, XA_CARDINAL).and_then(|v| v.first().copied()) {
-                if d != current && d != 0xFFFF_FFFF {
-                    continue; // on another workspace
-                }
-            }
-            let mut a: XWindowAttributes = unsafe { std::mem::zeroed() };
-            if unsafe { XGetWindowAttributes(self.x, w, &mut a) } == 0 || a.map_state != 2 {
-                continue; // gone, or not on screen
-            }
-            let (mut x, mut y, mut child) = (0, 0, 0);
-            if unsafe { XTranslateCoordinates(self.x, w, self.root, 0, 0, &mut x, &mut y, &mut child) } == 0 {
-                continue;
-            }
-            // add the window manager's frame (title bar, borders)
-            let f = self.longs(w, self.atoms.frame, XA_CARDINAL).unwrap_or_default();
-            let fl = f.first().copied().unwrap_or(0) as f64;
-            let fr = f.get(1).copied().unwrap_or(0) as f64;
-            let ft = f.get(2).copied().unwrap_or(0) as f64;
-            let (x0, y0) = (x as f64 - fl, y as f64 - ft);
-            let x1 = x as f64 + a.width as f64 + fr;
+            let Some((x0, y0, x1, y1)) = self.shown_rect(w, current) else { continue };
             // its top is under the island, and it spans the island's place
-            if y0 < bottom.max(bar + 1.0) && x0 < right && x1 > left {
-                return true;
+            under |= y0 < bottom.max(bar + 1.0) && x0 < right && x1 > left;
+            full = x0 <= 0.5 && y0 <= 0.5 && x1 >= sw - 0.5 && y1 >= sh - 0.5;
+        }
+        (under, full)
+    }
+
+    /// Where an app window on this workspace shows on the screen (left, top,
+    /// right, bottom), with the window manager's frame and without the
+    /// shadow a GTK app draws itself; None when it does not show.
+    fn shown_rect(&self, w: Window, current: c_ulong) -> Option<(f64, f64, f64, f64)> {
+        if !self.app_window(w) {
+            return None;
+        }
+        if self.longs(w, self.atoms.state, XA_ATOM).map_or(false, |s| s.contains(&self.atoms.hidden)) {
+            return None; // minimized
+        }
+        if let Some(d) = self.longs(w, self.atoms.desktop, XA_CARDINAL).and_then(|v| v.first().copied()) {
+            if d != current && d != 0xFFFF_FFFF {
+                return None; // on another workspace
             }
         }
-        false
+        let mut a: XWindowAttributes = unsafe { std::mem::zeroed() };
+        if unsafe { XGetWindowAttributes(self.x, w, &mut a) } == 0 || a.map_state != 2 {
+            return None; // gone, or not on screen
+        }
+        let (mut x, mut y, mut child) = (0, 0, 0);
+        if unsafe { XTranslateCoordinates(self.x, w, self.root, 0, 0, &mut x, &mut y, &mut child) } == 0 {
+            return None;
+        }
+        let side = |v: &[c_ulong], i: usize| v.get(i).copied().unwrap_or(0) as f64;
+        // the window manager's frame (title bar, borders) is outside the window
+        let f = self.longs(w, self.atoms.frame, XA_CARDINAL).unwrap_or_default();
+        // a GTK app's own shadow is inside it, and invisible
+        let g = self.longs(w, self.atoms.gtk_frame, XA_CARDINAL).unwrap_or_default();
+        let (x, y, ww, wh) = (x as f64, y as f64, a.width as f64, a.height as f64);
+        Some((
+            x + side(&g, 0) - side(&f, 0),
+            y + side(&g, 2) - side(&f, 2),
+            x + ww - side(&g, 1) + side(&f, 1),
+            y + wh - side(&g, 3) + side(&f, 3),
+        ))
     }
 }
 
 /// Start watching. `zone` is where the floating island sits on the screen
-/// (left, right, bottom); `on_change` hears true when a window is under it.
-pub fn setup(zone: (f64, f64, f64), on_change: impl Fn(bool) + 'static) {
+/// (left, right, bottom); `on_change` hears when covered() or fullscreen()
+/// change.
+pub fn setup(zone: (f64, f64, f64), on_change: impl Fn() + 'static) {
     let Some(display) = gtk::gdk::Display::default() else { return };
     let gdk: *mut gtk::gdk::ffi::GdkDisplay = display.to_glib_none().0;
     let x = unsafe { gdk_x11_display_get_xdisplay(gdk) };
@@ -247,6 +268,7 @@ pub fn setup(zone: (f64, f64, f64), on_change: impl Fn(bool) + 'static) {
         frame: Watch::atom(x, "_NET_FRAME_EXTENTS"),
         workarea: Watch::atom(x, "_NET_WORKAREA"),
         pid: Watch::atom(x, "_NET_WM_PID"),
+        gtk_frame: Watch::atom(x, "_GTK_FRAME_EXTENTS"),
     };
     let w = Watch { gdk, x, root, atoms, clients: HashSet::new(), watched: HashSet::new(), zone };
     w.listen(root, PROPERTY_CHANGE);
@@ -268,7 +290,12 @@ pub fn set_zone(zone: (f64, f64, f64)) {
 
 /// Is a window under the island now (as last seen)?
 pub fn covered() -> bool {
-    COVERED.with(|c| c.get()).unwrap_or(false)
+    COVERED.with(|c| c.get()).map_or(false, |v| v.0)
+}
+
+/// Does the top window fill the whole screen (a video, a game, F11)?
+pub fn fullscreen() -> bool {
+    COVERED.with(|c| c.get()).map_or(false, |v| v.1)
 }
 
 unsafe extern "C" fn filter(xev: *mut gtk::gdk::ffi::GdkXEvent, _ev: *mut gtk::gdk::ffi::GdkEvent, _data: glib::ffi::gpointer) -> gtk::gdk::ffi::GdkFilterReturn {
@@ -320,7 +347,7 @@ fn look() {
         let w = c.as_mut()?;
         unsafe { gdk_x11_display_error_trap_push(w.gdk) };
         // a window may close while we look at it: its errors are ignored
-        let v = w.covered();
+        let v = w.look_at_windows();
         unsafe { gdk_x11_display_error_trap_pop_ignored(w.gdk) };
         Some(v)
     });
@@ -328,7 +355,7 @@ fn look() {
     if COVERED.with(|c| c.replace(Some(now))) != Some(now) {
         ON_CHANGE.with(|c| {
             if let Some(f) = c.borrow().as_ref() {
-                f(now);
+                f();
             }
         });
     }

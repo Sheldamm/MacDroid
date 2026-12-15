@@ -20,6 +20,7 @@ A small black capsule (iPhone proportions) floats just below the menu bar, at th
 | Drop | drag files onto the island: they go on the Shelf and are copied to the clipboard |
 | Drag out | drag a Shelf file, or a screenshot/file banner, out of the island into any app |
 | Notch | over a maximized or tiled window the island moves up into the menu bar and hangs from the top edge, so it covers no tabs; it floats again when the window goes |
+| Full screen | while a video, a game or any app fills the screen, the island and the walking robot step out of the way; notifications still show |
 | Focus | Timer › Focus: a Pomodoro session; notifications wait in Alerts until it ends |
 
 Sizes change with a light spring animation. Only the island takes mouse clicks, so

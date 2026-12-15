@@ -1286,7 +1286,7 @@ pub fn setup_dock(st: &S) {
 pub fn dock_place(st: &S) {
     let want = {
         let s = st.borrow();
-        s.cfg.robot && s.cfg.dock_robot
+        s.cfg.robot && s.cfg.dock_robot && !cover::fullscreen()
     };
     let span = if want { plank_span() } else { None };
     let shown_now = DOCK.with(|d| {

@@ -515,6 +515,11 @@ impl State {
         self.media.player.is_some() && self.cfg.on("media")
     }
     fn base_mode(&self) -> Mode {
+        // a video, a game or an app fills the screen: out of the way (an event
+        // still shows, as macOS shows notifications over full-screen apps)
+        if cover::fullscreen() && self.cfg.notch != "never" {
+            return Mode::Hidden;
+        }
         if self.media_on() {
             if self.expanded || (self.hover && self.cfg.expand_on_hover) { Mode::Media } else { Mode::Compact }
         } else if self.timer_on() {
@@ -536,7 +541,7 @@ impl State {
         match &self.event {
             Some(e) if self.media_on() && !self.promoted && e.kind != Mode::Volume => (self.base_mode(), true),
             Some(e) => (e.kind, self.timer_on()),
-            None => (self.base_mode(), self.timer_on() && self.media_on()),
+            None => (self.base_mode(), self.timer_on() && self.media_on() && self.base_mode() != Mode::Hidden),
         }
     }
     /// Hang from the screen's top edge (a window is under the island).
@@ -2191,7 +2196,11 @@ fn main() {
     {
         // a window under the floating island turns it into a notch
         let (st2, w2) = (st.clone(), win.clone());
-        cover::setup(notch_zone(), move |_| set_target(&st2, &w2));
+        cover::setup(notch_zone(), move || {
+            set_target(&st2, &w2);
+            // the walking robot steps aside while a window fills the screen
+            robot::dock_place(&st2);
+        });
     }
     // the screen changes size (another resolution, the tablet turned):
     // centre the island again and give the walking robot its new floor
