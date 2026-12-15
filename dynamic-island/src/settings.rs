@@ -8,6 +8,32 @@ use super::*;
 
 const COLORS: [&str; 8] = ["white", "blue", "mint", "green", "purple", "pink", "orange", "yellow"];
 
+/// What `--robot` can show: (name, label).
+const EXPRESSIONS: [(&str, &str); 22] = [
+    ("happy", "Happy"),
+    ("giggle", "Giggle"),
+    ("surprised", "Surprised"),
+    ("shy", "Shy"),
+    ("dizzy", "Dizzy"),
+    ("proud", "Proud"),
+    ("blink", "Blink"),
+    ("glance", "Glance"),
+    ("look", "Look around"),
+    ("yawn", "Yawn"),
+    ("stretch", "Stretch"),
+    ("wakeup", "Wake up"),
+    ("sleepy", "Sleepy"),
+    ("sleep", "Asleep"),
+    ("hot", "Hot"),
+    ("tired", "Tired"),
+    ("focus", "Focus"),
+    ("music", "Music"),
+    ("charged", "Charged"),
+    ("water", "Water reminder"),
+    ("eyebreak", "Eye break"),
+    ("rain", "Umbrella"),
+];
+
 fn conf() -> serde_json::Value {
     std::fs::read_to_string(conf_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).filter(|v: &serde_json::Value| v.is_object()).unwrap_or_else(|| serde_json::json!({}))
 }
@@ -234,6 +260,28 @@ pub fn run() {
         ("robot_talks", "Talks in bubbles", "The walking robot says notifications and reminders in a speech bubble", true),
     ] {
         p.switch(title, sub, b(key, d), move |on| set(key, on.into()));
+    }
+
+    {
+        // try an expression on the running island
+        let combo = gtk::ComboBoxText::new();
+        for (name, label) in EXPRESSIONS {
+            combo.append(Some(name), label);
+        }
+        combo.set_active(Some(0));
+        let show = gtk::Button::with_label("Show");
+        let c2 = combo.clone();
+        show.connect_clicked(move |_| {
+            if let Some(name) = c2.active_id() {
+                if running().is_some() {
+                    let _ = Command::new(island_exe()).args(["--robot", name.as_str()]).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+                }
+            }
+        });
+        let both = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        both.pack_start(&combo, false, false, 0);
+        both.pack_start(&show, false, false, 0);
+        p.frame("Try an expression", "The robot in the island (and the walking one) shows it", &both);
     }
 
     p.section("Health");

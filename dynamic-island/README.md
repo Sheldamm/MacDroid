@@ -49,7 +49,8 @@ Health: the robot gets thirsty and reminds you to drink (click the reminder to
 log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
 60 minutes.
 
-Try an expression: `dynamic-island --robot happy` (also blink, glance, look,
+Try an expression in the settings window (Robot › Try an expression), or with
+`dynamic-island --robot happy` (also blink, glance, look,
 yawn, stretch, surprised, giggle, dizzy, shy, proud, wakeup, sleepy, sleep, hot,
 tired, focus, music, water, eyebreak, rain).
 
