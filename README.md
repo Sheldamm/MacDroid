@@ -49,6 +49,10 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
   - a little robot with glowing eyes that blinks, follows the pointer, nods to music and reacts to what happens.
 
   A second robot walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. It also has a dashboard with music, clipboard Shelf, calculator, notes and wallpapers. See [dynamic-island/README.md](dynamic-island/README.md).
+
+  | Notch over a tiled window | The walking robot says a notification |
+  |---|---|
+  | ![The island as a notch at the top edge next to a window tiled to the left](screenshots/island-notch.png) | ![The small robot at the bottom of the screen with a speech bubble](screenshots/walking-robot.png) |
 - **Quick Look** in Thunar (Ctrl+Y).
 - **Screenshots** in the same style as macOS shortcuts.
 - **Window buttons** on the left.
