@@ -1,0 +1,28 @@
+Description: pick a 32-bit visual that really is ARGB
+ Some X servers (Xtigervnc with GLX) list 32-bit xBGR visuals without alpha
+ after the ARGB ones. rofi took the last 32-bit TrueColor visual, so the
+ window got no alpha: compositors drew it opaque (black rounded corners)
+ and fake-transparency backgrounds showed red and blue swapped.
+ Take the first visual with ARGB masks, as GDK does.
+Author: Sheldamm
+---
+--- a/source/xcb.c
++++ b/source/xcb.c
+@@ -1628,8 +1628,15 @@
+     for (visual_iter = xcb_depth_visuals_iterator(d); visual_iter.rem;
+          xcb_visualtype_next(&visual_iter)) {
+       xcb_visualtype_t *v = visual_iter.data;
+-      if ((v->bits_per_rgb_value == 8) && (d->depth == 32) &&
+-          (v->_class == XCB_VISUAL_CLASS_TRUE_COLOR)) {
++      // Take the first 32-bit visual laid out as ARGB (as GDK does). Some X
++      // servers (Xtigervnc with GLX) also list 32-bit xBGR visuals whose
++      // RENDER format has no alpha; picking the last 32-bit visual landed on
++      // one of those, so compositors drew the window opaque (black corners)
++      // and fake-transparency images came out with red and blue swapped.
++      if (visual == NULL && (v->bits_per_rgb_value == 8) && (d->depth == 32) &&
++          (v->_class == XCB_VISUAL_CLASS_TRUE_COLOR) &&
++          v->red_mask == 0xff0000 && v->green_mask == 0x00ff00 &&
++          v->blue_mask == 0x0000ff) {
+         depth = d;
+         visual = v;
+       }

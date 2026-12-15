@@ -1,0 +1,6 @@
+Command=@HOME@/.local/bin/wifi-status
+UseLabel=0
+Text=
+UpdatePeriod=15000
+Font=Inter 10
+

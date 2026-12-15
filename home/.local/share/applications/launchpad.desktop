@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Apps
+Comment=Semua aplikasi (Launchpad)
+Exec=@HOME@/.local/bin/launchpad
+Icon=@HOME@/.local/share/icons/macbar/apps.svg
+Categories=Utility;

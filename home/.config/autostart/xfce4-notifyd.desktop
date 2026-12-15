@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Xfce Notification Daemon
+# Dynamic Island is the notification server; delete this file to go back to xfce4-notifyd.
+Hidden=true

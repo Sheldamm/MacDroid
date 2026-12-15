@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Control Center
+Exec=@HOME@/.local/bin/controlcenter
+Icon=@HOME@/.local/share/icons/macbar/controlcenter.svg
+NoDisplay=true

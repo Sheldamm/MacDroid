@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Spotlight
+Exec=@HOME@/.local/bin/spotlight
+Icon=@HOME@/.local/share/icons/macbar/search.svg
+NoDisplay=true

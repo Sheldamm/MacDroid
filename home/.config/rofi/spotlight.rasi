@@ -1,0 +1,80 @@
+/* Spotlight ala macOS Tahoe
+   Catatan: rofi 1.7 salah membaca baris berisi >1 teks berkutip,
+   jadi setiap properti berkutip ditulis di baris sendiri. */
+configuration {
+  icon-theme: "WhiteSur-light";
+  show-icons: true;
+  drun-display-format: "{name}";
+  display-drun: "Apps";
+  display-filebrowser: "Files";
+  display-window: "Windows";
+  window-format: "{c}  ·  {t}";
+  drun-match-fields: "name,generic,keywords,exec";
+}
+* {
+  font: "Inter 12.5";
+  bg: #f4f4f6;
+  fg: #1d1d1f;
+  sub: #8e8e93;
+  line: #dedee3;
+  sel: #0a64d6;
+  selfg: #ffffff;
+  background-color: transparent;
+  text-color: @fg;
+}
+window {
+  location: north;
+  anchor: north;
+  y-offset: 18%;
+  width: 680px;
+  background-color: @bg;
+  border: 1px;
+  border-color: #c9c9cf;
+  border-radius: 14px;
+  padding: 0;
+}
+mainbox { children: [ inputbar, message, listview ]; spacing: 0; }
+message { padding: 6px 20px 0 20px; border: 1px 0 0 0; border-color: @line; }
+textbox { text-color: @sub; font: "Inter 10"; }
+inputbar { children: [ icon-search, entry, mode-switcher ]; padding: 13px 18px; spacing: 12px; }
+icon-search {
+  expand: false;
+  filename: "system-search-symbolic";
+  size: 24px;
+  vertical-align: 0.5;
+}
+entry {
+  placeholder: "Spotlight Search";
+  placeholder-color: @sub;
+  font: "Inter Light 20";
+  vertical-align: 0.5;
+  cursor-color: @sel;
+}
+listview {
+  require-input: false;
+  lines: 7;
+  dynamic: true;
+  fixed-height: false;
+  scrollbar: false;
+  border: 1px 0 0 0;
+  border-color: @line;
+  padding: 6px 8px 8px 8px;
+  spacing: 1px;
+}
+element { padding: 6px 10px; spacing: 10px; border-radius: 7px; }
+element-icon { size: 28px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; text-color: inherit; highlight: bold; }
+element selected { background-color: @sel; text-color: @selfg; }
+
+/* Tombol Apps / Files / Clipboard / Emoji (klik, atau Ctrl+Tab) */
+mode-switcher { expand: false; width: 262px; spacing: 6px; vertical-align: 0.5; }
+button {
+  padding: 5px 0;
+  border-radius: 14px;
+  font: "Inter Medium 10";
+  text-color: @sub;
+  background-color: #e6e6ea;
+  vertical-align: 0.5;
+  horizontal-align: 0.5;
+}
+button selected { background-color: @sel; text-color: @selfg; }

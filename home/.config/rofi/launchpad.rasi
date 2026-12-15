@@ -1,0 +1,91 @@
+/* Apps ala macOS Tahoe: panel kaca terang di atas dock, kategori, grid 7 kolom
+   Catatan: rofi 1.7 salah membaca baris berisi >1 teks berkutip,
+   jadi setiap properti berkutip ditulis di baris sendiri. */
+configuration {
+  icon-theme: "WhiteSur-light";
+  show-icons: true;
+  scroll-method: 1;
+}
+* {
+  font: "Inter 9.5";
+  fg: #1d1d1f;
+  sub: #6e6e73;
+  pill: rgba(255,255,255,0.55);
+  background-color: transparent;
+  text-color: @fg;
+}
+window {
+  location: south;
+  anchor: south;
+  y-offset: -88px;
+  width: 740px;
+  height: 510px;
+  background-image: url("@HOME@/.local/share/launchpad/bg-light.png", both);
+  border: 1px;
+  border-color: rgba(255,255,255,0.75);
+  border-radius: 22px;
+  padding: 14px 16px 6px 16px;
+  /* real alpha: needs the patched rofi that picks an ARGB visual
+     (~/projek/rofi-argb) */
+  transparency: "real";
+}
+mainbox { children: [ inputbar, mode-switcher, listview ]; spacing: 10px; }
+
+/* Header: ikon App Store + "Applications" + tombol ⋯ */
+inputbar { children: [ icon-store, entry, textbox-more ]; spacing: 10px; padding: 0 4px; }
+icon-store {
+  expand: false;
+  filename: "Appstore";
+  size: 26px;
+  vertical-align: 0.5;
+}
+entry {
+  placeholder: "Applications";
+  placeholder-color: #6e6e73;
+  font: "Inter Medium 18";
+  vertical-align: 0.5;
+  cursor-color: #0a64d6;
+}
+textbox-more {
+  expand: false;
+  content: "⋯";
+  font: "Inter Bold 12";
+  vertical-align: 0.5;
+  horizontal-align: 0.5;
+  text-color: #3a3a3c;
+  border: 1.5px;
+  border-color: #3a3a3c;
+  border-radius: 50%;
+  padding: 1px 5px;
+}
+
+/* Tombol kategori (klik, atau Ctrl+Tab) */
+mode-switcher { spacing: 8px; }
+button {
+  padding: 3px 0;
+  border-radius: 7px;
+  font: "Inter 10";
+  background-color: @pill;
+  text-color: #4a4a4f;
+  horizontal-align: 0.5;
+}
+button selected { background-color: #ffffff; text-color: #0a64d6; }
+
+/* Grid aplikasi */
+listview {
+  columns: 7;
+  lines: 4;
+  fixed-columns: true;
+  fixed-height: true;
+  spacing: 4px 2px;
+  scrollbar: false;
+  flow: horizontal;
+  cycle: false;
+  border: 1px 0 0 0;
+  border-color: rgba(60,60,67,0.18);
+  padding: 10px 0 0 0;
+}
+element { orientation: vertical; padding: 6px 2px 4px 2px; spacing: 5px; border-radius: 12px; }
+element-icon { size: 54px; horizontal-align: 0.5; }
+element-text { horizontal-align: 0.5; text-color: inherit; }
+element selected { background-color: rgba(0,0,0,0.07); }

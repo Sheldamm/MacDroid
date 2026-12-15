@@ -1,0 +1,13 @@
+#!/bin/sh
+# Screenshot ala macOS. Disimpan ke Pictures/Screenshots (= galeri tablet).
+#   full = seluruh layar (Ctrl+Shift+3)   area = pilih area (Ctrl+Shift+4)
+#   window = jendela aktif               menu = alat screenshot (Ctrl+Shift+5)
+D="$HOME/Pictures/Screenshots"; mkdir -p "$D"
+F="$D/Screenshot $(date '+%Y-%m-%d at %H.%M.%S').png"
+case "${1:-full}" in
+  full)   xfce4-screenshooter -f -s "$F" ;;
+  area)   xfce4-screenshooter -r -s "$F" ;;
+  window) xfce4-screenshooter -w -s "$F" ;;
+  menu)   exec xfce4-screenshooter ;;
+esac
+[ -f "$F" ] && notify-send -i "$F" "Screenshot" "Saved to the tablet gallery (Pictures/Screenshots)"

@@ -1,0 +1,14 @@
+/* Dropdown menu bar ala macOS (menu Debian & Control Center) */
+configuration { show-icons: false; }
+* { font: "Inter 10.5"; fg: #1d1d1f; sub: #8e8e93; sel: #0a64d6; selfg: #ffffff;
+    background-color: transparent; text-color: @fg; }
+window { location: northwest; anchor: northwest; x-offset: 6px; y-offset: 30px; width: 250px;
+    background-color: rgba(242,242,245,0.97); border: 1px; border-color: rgba(0,0,0,0.16);
+    border-radius: 10px; padding: 5px; }
+mainbox { children: [ listview ]; }
+listview { lines: 12; dynamic: true; fixed-height: false; scrollbar: false; spacing: 0; }
+element { padding: 3px 10px; border-radius: 5px; }
+element-text { text-color: inherit; }
+element selected { background-color: @sel; text-color: @selfg; }
+element.urgent, element normal.urgent, element alternate.urgent { text-color: @sub; }
+element selected.urgent { background-color: transparent; text-color: @sub; }

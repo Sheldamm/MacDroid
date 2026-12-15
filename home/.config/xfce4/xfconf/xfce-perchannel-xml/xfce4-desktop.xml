@@ -1,0 +1,74 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<channel name="xfce4-desktop" version="1.0">
+  <property name="backdrop" type="empty">
+    <property name="screen0" type="empty">
+      <property name="monitor0" type="empty">
+        <property name="brightness" type="empty"/>
+        <property name="color1" type="empty"/>
+        <property name="color2" type="empty"/>
+        <property name="color-style" type="empty"/>
+        <property name="image-path" type="empty"/>
+        <property name="image-show" type="empty"/>
+        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+        <property name="last-single-image" type="empty"/>
+      </property>
+      <property name="monitor1" type="empty">
+        <property name="brightness" type="empty"/>
+        <property name="color1" type="empty"/>
+        <property name="color2" type="empty"/>
+        <property name="color-style" type="empty"/>
+        <property name="image-path" type="empty"/>
+        <property name="image-show" type="empty"/>
+        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+        <property name="last-single-image" type="empty"/>
+      </property>
+      <property name="monitorVNC-0" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+          <property name="image-style" type="int" value="5"/>
+        </property>
+      </property>
+      <property name="monitorbuiltin" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+        </property>
+      </property>
+    </property>
+  </property>
+  <property name="last-settings-migration-version" type="uint" value="1"/>
+  <property name="last" type="empty">
+    <property name="window-width" type="int" value="672"/>
+    <property name="window-height" type="int" value="592"/>
+  </property>
+  <property name="desktop-icons" type="empty">
+    <property name="file-icons" type="empty">
+      <property name="show-trash" type="bool" value="false"/>
+      <property name="show-home" type="bool" value="false"/>
+      <property name="show-filesystem" type="bool" value="false"/>
+    </property>
+    <property name="gravity" type="int" value="2"/>
+    <property name="icon-size" type="uint" value="56"/>
+    <property name="use-custom-font-size" type="bool" value="true"/>
+    <property name="font-size" type="double" value="9.5"/>
+    <property name="show-tooltips" type="bool" value="false"/>
+    <property name="use-custom-label-background-color" type="bool" value="true"/>
+    <property name="label-text-color" type="array">
+      <value type="double" value="1"/>
+      <value type="double" value="1"/>
+      <value type="double" value="1"/>
+      <value type="double" value="1"/>
+    </property>
+    <property name="use-custom-label-text-color" type="bool" value="true"/>
+    <property name="label-background-color" type="array">
+      <value type="double" value="0"/>
+      <value type="double" value="0"/>
+      <value type="double" value="0"/>
+      <value type="double" value="0"/>
+    </property>
+  </property>
+  <property name="desktop-menu" type="empty">
+    <property name="show-icons" type="bool" value="false"/>
+    <property name="show" type="bool" value="false"/>
+  </property>
+</channel>

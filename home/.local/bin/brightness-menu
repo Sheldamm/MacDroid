@@ -1,0 +1,20 @@
+#!/bin/sh
+# Dropdown Kecerahan ala macOS (peredup buatan + Night Shift)
+pkill -x rofi && exit 0
+C="$HOME/.config/macbar/display.conf"; mkdir -p "$(dirname "$C")"; touch "$C"
+get(){ v=$(sed -n "s/^$1=//p" "$C"); echo "${v:-$2}"; }
+set_(){ grep -q "^$1=" "$C" && sed -i "s/^$1=.*/$1=$2/" "$C" || echo "$1=$2" >> "$C"; }
+B=$(get brightness 100); N=$(get nightshift 0); AP=$(get appearance light)
+ps -eo args | grep -q "^python3 -I $HOME/.local/bin/dimmer.py" || (setsid python3 -I "$HOME/.local/bin/dimmer.py" >/dev/null 2>&1 &)
+row(){ [ "$B" = "$1" ] && echo "●  $1%" || echo "○  $1%"; }
+case "$AP" in dark) DM="●  Dark Mode: On";; auto) DM="◐  Dark Mode: Auto (at night)";; *) DM="○  Dark Mode: Off";; esac
+case "$N" in 1) NS="●  Night Shift: On";; auto) NS="◐  Night Shift: Auto (6 PM–6 AM)";; *) NS="○  Night Shift: Off";; esac
+CH=$(printf '%s\n' "Display" "$(row 100)" "$(row 85)" "$(row 70)" "$(row 55)" "$(row 40)" \
+  "────────────────────────" "$NS" "$DM" "────────────────────────" "Real brightness: on the tablet" | \
+  rofi -dmenu -no-custom -theme "$HOME/.config/rofi/macmenu.rasi" -u 0,6,9,10 -p "" -format s \
+  -theme-str 'window { location: northeast; anchor: northeast; x-offset: -120px; width: 280px; }')
+case "$CH" in
+  *"Night Shift"*) case "$N" in 0) set_ nightshift 1;; 1) set_ nightshift auto;; *) set_ nightshift 0;; esac ;;
+  *"Dark Mode"*) case "$AP" in light) set_ appearance dark;; dark) set_ appearance auto;; *) set_ appearance light;; esac ;;
+  *%) set_ brightness "$(echo "$CH" | tr -dc '0-9')" ;;
+esac

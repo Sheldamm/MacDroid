@@ -1,0 +1,19 @@
+[package]
+name = "dynamic-island"
+version = "0.4.0"
+edition = "2021"
+description = "A Dynamic Island with a dashboard for X11 desktops (XFCE), modelled on dynisland and Ax-Shell"
+license = "MIT"
+
+[dependencies]
+gtk = { version = "=0.18.2", features = ["v3_24"] }
+pangocairo = "0.18"
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"

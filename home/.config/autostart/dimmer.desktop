@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Peredup layar
+Exec=python3 -I @HOME@/.local/bin/dimmer.py
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

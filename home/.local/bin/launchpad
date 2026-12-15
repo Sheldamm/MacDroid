@@ -1,0 +1,28 @@
+#!/bin/sh
+# "Apps" ala macOS Tahoe (rofi). Tekan lagi untuk menutup.
+R="${XDG_RUNTIME_DIR:-/tmp}/launchpad.t"
+now=$(date +%s%N)
+if pgrep -x rofi >/dev/null; then
+  # a second click while it is still opening is a double click: keep it open
+  [ $(( now - $(cat "$R" 2>/dev/null || echo 0) )) -lt 900000000 ] && exit 0
+  pkill -x rofi; exit 0
+fi
+echo "$now" > "$R"
+D="$HOME/.local/share/launchpad"
+C="${XDG_CACHE_HOME:-$HOME/.cache}/launchpad"
+# rebuild the app list when an app was installed, removed or changed
+if [ ! -s "$C/All" ] || [ "$D/apps-cat.py" -nt "$C/All" ] || \
+   [ -n "$(find "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications \
+            -maxdepth 1 -newer "$C/All" -print -quit 2>/dev/null)" ]; then
+  python3 -I "$D/apps-cat.py" --cache "$C"
+fi
+WP=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image | head -1 | xargs -r xfconf-query -c xfce4-desktop -p)
+# buat ulang latar kaca buram jika wallpaper berubah
+if [ -f "$WP" ] && [ "$(cat "$D/bg-light.src" 2>/dev/null)" != "$WP" ]; then
+  python3 -I "$D/make-bg.py" "$WP" "$D/bg-light.png" 740 510 light >/dev/null && echo "$WP" > "$D/bg-light.src"
+fi
+M="$D/apps-mode.sh"
+exec rofi -show All \
+  -modi "All:$M All,Productivity:$M Productivity,Social:$M Social,Creativity:$M Creativity,Utilities:$M Utilities,Entertainment:$M Entertainment,Other:$M Other" \
+  -theme "$HOME/.config/rofi/launchpad.rasi" -matching fuzzy \
+  -kb-mode-next "Control+Tab" -kb-mode-previous "Control+ISO_Left_Tab"

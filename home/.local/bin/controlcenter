@@ -1,0 +1,23 @@
+#!/bin/sh
+# Control Center ala macOS
+pkill -x rofi && exit 0
+DND=$(xfconf-query -c xfce4-notifyd -p /do-not-disturb 2>/dev/null)
+[ "$DND" = "true" ] && D="●  Focus (Do Not Disturb): On" || D="○  Focus (Do Not Disturb): Off"
+C="$HOME/.config/macbar/display.conf"; mkdir -p "$(dirname "$C")"; touch "$C"
+set_(){ grep -q "^$1=" "$C" && sed -i "s/^$1=.*/$1=$2/" "$C" || echo "$1=$2" >> "$C"; }
+AP=$(sed -n 's/^appearance=//p' "$C"); AP=${AP:-light}
+case "$AP" in dark) M="●  Dark Mode: On";; auto) M="◐  Dark Mode: Auto (at night)";; *) M="○  Dark Mode: Off";; esac
+ps -eo args | grep -q "^python3 -I $HOME/.local/bin/dimmer.py" || (setsid python3 -I "$HOME/.local/bin/dimmer.py" >/dev/null 2>&1 &)
+CH=$(printf '%s\n' "$D" "$M" "────────────────────────" "Sound…" "Display…" "Wallpaper…" "Notifications…" "────────────────────────" "System Settings…" | \
+  rofi -dmenu -i -no-custom -theme "$HOME/.config/rofi/macmenu.rasi" -u 2,7 -p "" -format s \
+  -theme-str 'window { location: northeast; anchor: northeast; x-offset: -6px; width: 300px; }')
+case "$CH" in
+  *Focus*) [ "$DND" = "true" ] && v=false || v=true
+     xfconf-query -c xfce4-notifyd -p /do-not-disturb -n -t bool -s $v 2>/dev/null || xfconf-query -c xfce4-notifyd -p /do-not-disturb -s $v ;;
+  *"Dark Mode"*) case "$AP" in light) set_ appearance dark;; dark) set_ appearance auto;; *) set_ appearance light;; esac ;;
+  "Sound…") exec pavucontrol ;;
+  "Display…") exec xfce4-display-settings ;;
+  "Wallpaper…") exec xfdesktop-settings ;;
+  "Notifications…") exec xfce4-notifyd-config ;;
+  "System Settings…") exec xfce4-settings-manager ;;
+esac

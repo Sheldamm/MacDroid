@@ -1,0 +1,12 @@
+#!/bin/bash
+# Status internet untuk menu bar (Generic Monitor). Linux di Tiny Computer
+# menumpang koneksi tablet, jadi yang dicek hanya: bisa online atau tidak.
+I="$HOME/.local/share/icons/macbar"
+if timeout 2 bash -c ': > /dev/tcp/1.1.1.1/443' 2>/dev/null || timeout 2 bash -c ': > /dev/tcp/8.8.8.8/53' 2>/dev/null; then
+  echo "<img>$I/wifi.svg</img>"; echo "<tool>Wi-Fi: Connected (via tablet)</tool>"
+  echo online > "${XDG_RUNTIME_DIR:-/tmp}/wifi-state-$USER"
+else
+  echo "<img>$I/wifi-off.svg</img>"; echo "<tool>Wi-Fi: No internet</tool>"
+  echo offline > "${XDG_RUNTIME_DIR:-/tmp}/wifi-state-$USER"
+fi
+echo "<click>$HOME/.local/bin/wifi-menu</click>"

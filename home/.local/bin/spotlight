@@ -1,0 +1,10 @@
+#!/bin/sh
+# Spotlight ala macOS (rofi). Tekan lagi untuk menutup.
+#   spotlight            -> Apps (ketik hitungan lalu Enter = kalkulator)
+#   spotlight clipboard  -> riwayat clipboard     spotlight emoji -> emoji
+pkill -x rofi && exit 0
+L="$HOME/.local/share/launchpad"; C="python3 -I $L/apps-cat.py"
+case "$1" in clipboard) M=Clipboard;; emoji) M=Emoji;; files) M=filebrowser;; *) M=Apps;; esac
+exec rofi -modi "Apps:$C All,filebrowser,Clipboard:python3 -I $L/clipboard-mode.py,Emoji:python3 -I $L/emoji-mode.py" \
+  -show "$M" -theme "$HOME/.config/rofi/spotlight.rasi" -matching fuzzy \
+  -kb-mode-next "Control+Tab" -kb-mode-previous "Control+ISO_Left_Tab"

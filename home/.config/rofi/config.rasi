@@ -1,0 +1,6 @@
+/* Mouse like macOS: one click opens the item (rofi's default needs a double click).
+   Applies to every rofi window: Apps, Spotlight, the Debian menu. */
+configuration {
+  me-select-entry: "";
+  me-accept-entry: "MousePrimary";
+}

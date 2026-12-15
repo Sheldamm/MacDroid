@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Debian
+Exec=@HOME@/.local/bin/macmenu
+Icon=@HOME@/.local/share/icons/macbar/debian.svg
+NoDisplay=true

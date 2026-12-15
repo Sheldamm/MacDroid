@@ -1,0 +1,14 @@
+#!/bin/sh
+# Menu logo Debian ala menu Apple
+pkill -x rofi && exit 0
+SEP="────────────────────────"
+CH=$(printf '%s\n' "About This Computer" "$SEP" "System Settings…" "Apps…" "$SEP" \
+  "Force Quit…" "$SEP" "Log Out $USER…" | \
+  rofi -dmenu -i -no-custom -theme "$HOME/.config/rofi/macmenu.rasi" -u 1,4,6 -p "" -format s)
+case "$CH" in
+  "About This Computer") exec xfce4-about ;;
+  "System Settings…") exec xfce4-settings-manager ;;
+  "Apps…") exec "$HOME/.local/bin/launchpad" ;;
+  "Force Quit…") exec xfce4-taskmanager ;;
+  "Log Out"*) exec xfce4-session-logout --logout ;;
+esac

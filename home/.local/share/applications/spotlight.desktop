@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spotlight
+Comment=Cari aplikasi
+Exec=@HOME@/.local/bin/spotlight
+Icon=system-search
+Categories=Utility;
+NoDisplay=true

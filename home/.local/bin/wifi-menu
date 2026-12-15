@@ -1,0 +1,9 @@
+#!/bin/sh
+# Dropdown Wi-Fi ala macOS (hanya info; pilih jaringan dilakukan di tablet)
+pkill -x rofi && exit 0
+S=$(cat "${XDG_RUNTIME_DIR:-/tmp}/wifi-state-$USER" 2>/dev/null)
+[ "$S" = "online" ] && L1="●  Wi-Fi: Connected" || L1="○  Wi-Fi: No internet"
+printf '%s\n' "$L1" "     Using the tablet connection" "────────────────────────" \
+  "Change network on the tablet" "     Notification panel → WLAN" | \
+  rofi -dmenu -no-custom -theme "$HOME/.config/rofi/macmenu.rasi" -u 1,2,3,4 -p "" \
+  -theme-str 'window { location: northeast; anchor: northeast; x-offset: -150px; width: 270px; }' >/dev/null

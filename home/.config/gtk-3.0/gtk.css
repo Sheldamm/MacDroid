@@ -1,0 +1,85 @@
+/* ===== Menu bar ala macOS Tahoe =====
+   Transparan, teks & ikon putih, gradasi gelap tipis agar tetap terbaca
+   di atas wallpaper terang. */
+#XfcePanelWindow {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, rgba(0,0,0,0.32), rgba(0,0,0,0.16));
+  border: none;
+  font-family: "Inter";
+  font-size: 10pt;
+}
+#XfcePanelWindow label,
+#XfcePanelWindow button,
+#XfcePanelWindow image {
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+  -gtk-icon-shadow: 0 1px 1px rgba(0,0,0,0.35);
+}
+#XfcePanelWindow button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 6px;
+  padding: 0 7px;
+  min-height: 0;
+}
+#XfcePanelWindow button:hover,
+#XfcePanelWindow button:checked {
+  background-color: rgba(255,255,255,0.20);
+}
+/* Nama aplikasi aktif (menu global) tebal seperti Mac */
+#XfcePanelWindow menubar > menuitem:first-child label { font-weight: 700; }
+#XfcePanelWindow menubar > menuitem { color: #ffffff; padding: 0 8px; }
+#XfcePanelWindow menubar > menuitem:hover { background-color: rgba(255,255,255,0.20); border-radius: 6px; }
+#XfcePanelWindow menubar,
+#XfcePanelWindow menubar > menuitem { background-color: transparent; background-image: none; box-shadow: none; border: none; }
+#XfcePanelWindow menubar { padding: 0; }
+#XfcePanelWindow .flat, #XfcePanelWindow togglebutton { background-color: transparent; background-image: none; }
+#XfcePanelWindow togglebutton:checked, #XfcePanelWindow menubar > menuitem:hover { background-color: rgba(255,255,255,0.20); }
+
+/* Plugin yang berjalan di proses terpisah (menu aplikasi, volume) */
+#XfcePanelWindowWrapper { background-color: transparent; background-image: none; font-family: "Inter"; font-size: 10pt; }
+#XfcePanelWindowWrapper label, #XfcePanelWindowWrapper image, #XfcePanelWindowWrapper button,
+#XfcePanelWindowWrapper menubar > menuitem {
+  color: #ffffff; text-shadow: 0 1px 1px rgba(0,0,0,0.35); -gtk-icon-shadow: 0 1px 1px rgba(0,0,0,0.35);
+}
+#XfcePanelWindowWrapper menubar, #XfcePanelWindowWrapper menubar > menuitem,
+#XfcePanelWindowWrapper button, #XfcePanelWindowWrapper togglebutton {
+  background-color: transparent; background-image: none; box-shadow: none; border: none; min-height: 0;
+}
+#XfcePanelWindowWrapper menubar > menuitem { padding: 0 8px; border-radius: 6px; }
+#XfcePanelWindowWrapper menubar > menuitem:first-child label { font-weight: 700; }
+#XfcePanelWindowWrapper menubar > menuitem:hover,
+#XfcePanelWindowWrapper button:hover, #XfcePanelWindowWrapper button:checked,
+#XfcePanelWindowWrapper togglebutton:checked { background-color: rgba(255,255,255,0.20); border-radius: 6px; }
+#XfcePanelWindowWrapper menubar > menuitem:first-child:not(:hover),
+#XfcePanelWindowWrapper menuitem:not(:hover) { background-color: transparent; background-image: none; }
+/* plugin terpisah tidak ikut gradasi panel: beri gradasi yang sama */
+#XfcePanelWindowWrapper { background-image: linear-gradient(to bottom, rgba(0,0,0,0.32), rgba(0,0,0,0.16)); }
+
+/* ===== Ikon desktop ala macOS ===== */
+XfdesktopIconView.label {
+  color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.65); background-color: transparent;
+}
+XfdesktopIconView.label:hover {
+  color: #ffffff; background-color: transparent; text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+}
+XfdesktopIconView.label:selected, XfdesktopIconView.label:selected:focus {
+  color: #ffffff; background-color: #0a64d6; border-radius: 5px; text-shadow: none;
+}
+XfdesktopIconView.view:hover { background-color: transparent; }
+XfdesktopIconView.view:selected, XfdesktopIconView.view:selected:focus {
+  background-color: rgba(0,0,0,0.18); border-radius: 8px;
+}
+XfdesktopIconView.rubberband, XfdesktopIconView rubberband {
+  background-color: rgba(10,100,214,0.18); border: 1px solid rgba(10,100,214,0.6);
+}
+XfdesktopIconView.view.label:hover, XfdesktopIconView.view.label:focus, XfdesktopIconView.label:focus,
+XfdesktopIconView.view.label:hover:focus, XfdesktopIconView.view:focus, XfdesktopIconView.view:hover:focus,
+XfdesktopIconView:hover {
+  background-color: transparent; background-image: none; box-shadow: none; outline: none;
+  color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+}
+XfdesktopIconView.view.label:selected, XfdesktopIconView.view.label:selected:hover, XfdesktopIconView.view.label:selected:focus {
+  background-color: #0a64d6; color: #ffffff; border-radius: 5px; text-shadow: none;
+}

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Display
+Exec=@HOME@/.local/bin/brightness-menu
+Icon=@HOME@/.local/share/icons/macbar/brightness.svg
+NoDisplay=true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Dynamic Island
+Comment=Dynamic Island and dashboard settings
+Exec=python3 -I @HOME@/.local/bin/dynamic-island-settings.py
+Icon=@HOME@/.local/share/icons/macbar/dynamic-island.svg
+Categories=Utility;

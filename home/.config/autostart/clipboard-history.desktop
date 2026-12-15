@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Riwayat clipboard
+Exec=python3 -I @HOME@/.local/bin/clipboard-daemon.py
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
