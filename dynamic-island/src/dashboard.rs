@@ -31,6 +31,7 @@ pub struct Dash {
     leave_gen: u64,
     weather: Option<(String, String, String)>, // temperature, condition, place
     weather_at: Option<Instant>,
+    weather_seen: Option<Instant>, // when the weather last came in
     weather_rx: Arc<Mutex<Option<String>>>,
     cpu_prev: Option<(Instant, HashMap<u32, u64>)>,
     cpu: f64,
@@ -164,13 +165,29 @@ fn poll_weather(d: &mut Dash) {
         if p.len() >= 3 && p[0].contains('°') {
             let temp = p[0].trim().trim_start_matches('+').replace("°C", "°").replace("°F", "°");
             let place = p[2].split(',').next().unwrap_or("").trim().to_string();
+            let was = raining(d);
             d.weather = Some((temp, p[1].trim().to_string(), place));
+            d.weather_seen = Some(Instant::now());
+            // rain just started: the walking robot opens its umbrella and says so
+            if raining(d) && !was {
+                crate::robot::say("It's raining outside", 4.0);
+            }
         }
     }
     let stale = if d.weather.is_some() { 1800 } else { 60 };
     if d.weather_at.map_or(true, |t| t.elapsed() > Duration::from_secs(stale)) {
         fetch_weather(d);
     }
+}
+
+/// It rains where the computer is (as last seen, in the last 3 hours). Only
+/// the dashboard asks for the weather: nothing goes out for the robot.
+pub(crate) fn raining(d: &Dash) -> bool {
+    let fresh = d.weather_seen.map_or(false, |t| t.elapsed() < Duration::from_secs(3 * 3600));
+    fresh && d.weather.as_ref().map_or(false, |(_, c, _)| {
+        let c = c.to_lowercase();
+        c.contains("rain") || c.contains("drizzle") || c.contains("shower") || c.contains("thunder")
+    })
 }
 
 fn weather_icon(cond: &str) -> &'static str {

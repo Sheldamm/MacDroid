@@ -41,6 +41,9 @@ along the top and hops down at the other end (not while a maximized window hides
 the dock). It waves when the pointer comes close, dances while music plays, and
 says notifications and reminders in a speech bubble. Drag it anywhere and let
 go: it falls back down. Right-click it to hide it.
+When the dashboard has seen rain in the weather, it walks with an umbrella (it uses
+the weather the dashboard already fetched: nothing extra goes out). It says good
+morning the first time you are back in the morning, and shows z's while it sleeps.
 
 Health: the robot gets thirsty and reminds you to drink (click the reminder to
 log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
@@ -48,7 +51,7 @@ log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
 
 Try an expression: `dynamic-island --robot happy` (also blink, glance, look,
 yawn, stretch, surprised, giggle, dizzy, shy, proud, wakeup, sleepy, sleep, hot,
-tired, focus, music, water, eyebreak).
+tired, focus, music, water, eyebreak, rain).
 
 It costs little: it looks at the pointer once a second (five times a second while
 the pointer moves), draws frames only while a gesture plays, and repaints only the

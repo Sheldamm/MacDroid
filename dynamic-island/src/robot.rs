@@ -90,6 +90,7 @@ pub struct Robot {
     force: Option<(Mood, Instant)>, // `--robot hot` etc.: show a mood for a while
     fast_until: Instant, // the pointer moved lately: watch it closely
     greeted: i32,        // the day (of the year) it last said good morning
+    rain_until: Option<Instant>, // `--robot rain`: the umbrella, to try it out
     pub caption: Option<(String, Instant)>, // `--robot`: the gesture's name, beside the face
 }
 
@@ -117,6 +118,7 @@ impl Default for Robot {
             force: None,
             fast_until: now,
             greeted: 0,
+            rain_until: None,
             caption: None,
         }
     }
@@ -961,6 +963,18 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
             care::eye_break(st, win);
             return true;
         }
+        "rain" => {
+            // the walking robot shows its umbrella for a while
+            st.borrow_mut().robot.rain_until = Some(Instant::now() + Duration::from_secs(8));
+            say("It's raining outside", 4.0);
+            dock_repaint();
+            let st2 = st.clone();
+            glib::timeout_add_local_once(Duration::from_secs(8), move || {
+                st2.borrow_mut().robot.rain_until = None;
+                dock_repaint();
+            });
+            return true;
+        }
         _ => {}
     }
     {
@@ -1738,6 +1752,13 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     rounded(cr, w / 2.0 - 11.0, by, 22.0, 10.0, 4.0);
     cr.set_source_rgba(0.20, 0.20, 0.23, 1.0);
     let _ = cr.fill();
+    // rain outside: it holds an umbrella in its right hand, behind its head
+    let rain = dashboard::raining(&s.dash) || s.robot.rain_until.map_or(false, |t| Instant::now() < t);
+    let umbrella = rain && !held && !hopping;
+    if umbrella {
+        let hand = (w / 2.0 + 12.5 + UMBRELLA_ARM.sin() * 9.0, by + 3.0 + UMBRELLA_ARM.cos() * 9.0);
+        draw_umbrella(cr, hand, w);
+    }
     // head: a dark screen with the eyes
     let (hw, hh) = (42.0, 30.0);
     let (hx, hy) = (w / 2.0 - hw / 2.0, by - hh + 2.0);
@@ -1803,6 +1824,7 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     } else {
         (0.18, 0.18)
     };
+    let right = if umbrella { UMBRELLA_ARM } else { right };
     cr.set_line_cap(cairo::LineCap::Round);
     cr.set_line_width(3.2);
     cr.set_source_rgba(0.34, 0.34, 0.38, 1.0);
@@ -1814,6 +1836,42 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     }
     cr.set_line_cap(cairo::LineCap::Butt);
     let _ = cr.restore();
+}
+
+/// An umbrella held at `hand` (the right hand), its canopy over the head.
+/// The arm that holds the umbrella: nearly straight up.
+const UMBRELLA_ARM: f64 = 2.9;
+
+fn draw_umbrella(cr: &cairo::Context, hand: (f64, f64), w: f64) {
+    let cx = (hand.0 - 2.0).min(w - 17.0);
+    let (top, rx, ry) = (0.5, 16.0, 9.0);
+    // the shaft, from the hand up to the canopy, with a hook at the bottom
+    cr.set_line_width(1.4);
+    cr.set_source_rgba(0.75, 0.75, 0.8, 1.0);
+    cr.move_to(cx, top + ry);
+    cr.line_to(cx, hand.1 + 2.0);
+    cr.arc_negative(cx - 2.0, hand.1 + 2.0, 2.0, 0.0, PI);
+    let _ = cr.stroke();
+    // the canopy: half an ellipse with a scalloped edge
+    cr.new_path();
+    let _ = cr.save();
+    cr.translate(cx, top + ry);
+    cr.scale(rx, ry);
+    cr.arc(0.0, 0.0, 1.0, PI, 2.0 * PI);
+    let _ = cr.restore();
+    // shallow scallops between the ribs
+    let base = top + ry;
+    for i in (0..4).rev() {
+        let xa = cx - rx + (i as f64 + 1.0) * rx / 2.0;
+        let xb = xa - rx / 2.0;
+        cr.curve_to(xa - rx / 8.0, base - 2.6, xb + rx / 8.0, base - 2.6, xb, base);
+    }
+    cr.close_path();
+    cr.set_source_rgba(0.96, 0.36, 0.40, 1.0);
+    let _ = cr.fill_preserve();
+    cr.set_line_width(1.0);
+    cr.set_source_rgba(0.45, 0.08, 0.12, 0.6);
+    let _ = cr.stroke();
 }
 
 /// Change one setting in island.json (the island reloads it).
