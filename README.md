@@ -8,8 +8,7 @@ A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. Y
 ![Debian 13 XFCE](https://img.shields.io/badge/Debian%2013-XFCE-A81D33?logo=debian&logoColor=white)
 ![Tested on arm64 PRoot](https://img.shields.io/badge/tested%20on-arm64%20PRoot-3DDC84?logo=android&logoColor=white)
 
-![Menu bar](screenshots/menubar.png)
-![Dock](screenshots/dock.png)
+![tiny-mac-style desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
 
 ## Why tiny-mac-style
 
@@ -27,6 +26,9 @@ Most "macOS themes" stop at colors and icons. tiny-mac-style also brings the way
 **[Install it in three commands →](#install)**
 
 ## What you get
+
+![Menu bar](screenshots/menubar.png)
+![Dock](screenshots/dock.png)
 
 - **Menu bar** at the top. It has:
   - a Debian-logo system menu;
