@@ -1842,6 +1842,23 @@ fn single_instance() -> Option<std::fs::File> {
     Some(f)
 }
 
+/// Put the island window at the top centre of the screen.
+fn place_window(win: &gtk::Window) {
+    if let Some(g) = gdk::Display::default().and_then(|d| d.monitor(0)).map(|m| m.geometry()) {
+        let (ox, oy) = (g.x() + (g.width() - WIN_W) / 2, g.y());
+        win.move_(ox, oy);
+        robot::ORIGIN.with(|o| o.set((ox as f64, oy as f64)));
+    }
+}
+
+/// Where the floating island sits on the screen (left, right, bottom): a
+/// window reaching in there turns the island into a notch.
+fn notch_zone() -> (f64, f64, f64) {
+    let (ox, oy) = robot::ORIGIN.with(|o| o.get());
+    let cx = ox + WIN_W as f64 / 2.0;
+    (cx - 80.0, cx + 80.0, oy + TOP + size_of(Mode::Idle).1)
+}
+
 /// `--toggle`: open or close the dashboard of the running island.
 fn send_toggle() -> bool {
     let Ok(pid) = read_trim(&format!("{}/dynamic-island.pid", run_dir())).parse::<i32>() else { return false };
@@ -1906,11 +1923,7 @@ fn main() {
     win.set_size_request(WIN_W, WIN_H);
     win.resize(WIN_W, WIN_H);
     win.add_events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK | gdk::EventMask::KEY_PRESS_MASK | gdk::EventMask::ENTER_NOTIFY_MASK | gdk::EventMask::LEAVE_NOTIFY_MASK | gdk::EventMask::POINTER_MOTION_MASK);
-    if let Some(g) = gdk::Display::default().and_then(|d| d.monitor(0)).map(|m| m.geometry()) {
-        let (ox, oy) = (g.x() + (g.width() - WIN_W) / 2, g.y());
-        win.move_(ox, oy);
-        robot::ORIGIN.with(|o| o.set((ox as f64, oy as f64)));
-    }
+    place_window(&win);
 
     let (w0, h0) = size_of(Mode::Idle);
     let st: S = Rc::new(RefCell::new(State {
@@ -2177,11 +2190,19 @@ fn main() {
     care::setup(&st, &win);
     {
         // a window under the floating island turns it into a notch
-        let (ox, oy) = robot::ORIGIN.with(|o| o.get());
-        let cx = ox + WIN_W as f64 / 2.0;
-        let zone = (cx - 80.0, cx + 80.0, oy + TOP + size_of(Mode::Idle).1);
         let (st2, w2) = (st.clone(), win.clone());
-        cover::setup(zone, move |_| set_target(&st2, &w2));
+        cover::setup(notch_zone(), move |_| set_target(&st2, &w2));
+    }
+    // the screen changes size (another resolution, the tablet turned):
+    // centre the island again and give the walking robot its new floor
+    if let Some(screen) = gdk::Screen::default() {
+        let (st2, w2) = (st.clone(), win.clone());
+        screen.connect_size_changed(move |_| {
+            place_window(&w2);
+            cover::set_zone(notch_zone());
+            robot::screen_changed(&st2);
+            set_target(&st2, &w2);
+        });
     }
     win.show_all();
     robot::setup_dock(&st);

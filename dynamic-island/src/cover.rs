@@ -256,6 +256,16 @@ pub fn setup(zone: (f64, f64, f64), on_change: impl Fn(bool) + 'static) {
     look();
 }
 
+/// The island moved (the screen changed size): look again with its new place.
+pub fn set_zone(zone: (f64, f64, f64)) {
+    WATCH.with(|c| {
+        if let Some(w) = c.borrow_mut().as_mut() {
+            w.zone = zone;
+        }
+    });
+    soon();
+}
+
 /// Is a window under the island now (as last seen)?
 pub fn covered() -> bool {
     COVERED.with(|c| c.get()).unwrap_or(false)

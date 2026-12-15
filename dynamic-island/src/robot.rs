@@ -1320,6 +1320,25 @@ pub fn dock_place(st: &S) {
     }
 }
 
+/// The screen changed size: a new floor and width; the robot stays on screen.
+pub fn screen_changed(st: &S) {
+    let Some(g) = gdk::Display::default().and_then(|d| d.monitor(0)).map(|m| m.geometry()) else { return };
+    DOCK.with(|d| {
+        if let Some(d) = d.borrow_mut().as_mut() {
+            d.width = g.width() as f64;
+            d.floor = g.height() as f64;
+            d.x = d.x.clamp(30.0, d.width - 30.0);
+            d.dock = None; // asked again below
+            d.feet = d.floor;
+            if d.shown {
+                d.place();
+            }
+        }
+    });
+    dock_place(st);
+    walk_kick(st);
+}
+
 /// Run the walk now: a waiting rest timer is dropped (its generation is old).
 fn walk_kick(st: &S) {
     let gen = DOCK.with(|d| {
@@ -1545,6 +1564,21 @@ pub fn say(text: &str, secs: f64) {
         return;
     }
     let Some((x, feet)) = DOCK.with(|d| d.borrow().as_ref().filter(|d| d.shown).map(|d| (d.x, d.feet))) else { return };
+    // a little hop on the spot as it starts to talk
+    let hop = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut() else { return false };
+        if d.gait != Gait::Rest || d.dancing {
+            return false;
+        }
+        d.gait = Gait::Hop { from: d.feet, to: d.feet, x0: d.x, x1: d.x, at: Instant::now() };
+        true
+    });
+    if hop {
+        if let Some((st, _)) = APP.with(|a| a.borrow().clone()) {
+            walk_kick(&st);
+        }
+    }
     // measure the text: at most two lines, BUBBLE_MAX_W wide
     let surf = cairo::ImageSurface::create(cairo::Format::ARgb32, 1, 1).ok();
     let Some(cr) = surf.as_ref().and_then(|s| cairo::Context::new(s).ok()) else { return };
@@ -1721,6 +1755,16 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     }
     draw_face(cr, &p, fx, fy, 0.68, col, &s.cfg.accessory, 1.0);
     let _ = cr.restore();
+    if asleep {
+        // z z over its head (still: nothing has to move while it sleeps)
+        // (the head sits low while it sleeps: there is room above it)
+        for (zx, zy, font) in [(hx + hw - 9.0, (hy - 11.0).max(2.0), "Inter Bold 6"), (hx + hw - 2.0, (hy - 15.0).max(0.0), "Inter Bold 8")] {
+            let lay = make_layout(cr, "z", font);
+            cr.set_source_rgba(col.0, col.1, col.2, 0.85);
+            cr.move_to(zx, zy);
+            pangocairo::functions::show_layout(cr, &lay);
+        }
+    }
 
     // arms: angle from hanging straight down, outwards
     let (left, right) = if held {
