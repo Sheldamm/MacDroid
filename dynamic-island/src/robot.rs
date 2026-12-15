@@ -1085,13 +1085,13 @@ pub fn read_battery() -> Option<(u8, bool)> {
 // top and hops down at the other end. Between walks it stands and blinks (the
 // island robot's face), and at night it sits down and sleeps.
 //
-// It is a small window moved while it walks (12 fps), kept below other
+// It is a small window moved while it walks (10 fps), kept below other
 // windows so it never covers an app. Most of the time it rests: then it costs
 // nothing beyond the island robot's blinks.
 
 const BOT_W: i32 = 56;
 const BOT_H: i32 = 54;
-const WALK_MS: u64 = 80;
+const WALK_MS: u64 = 100;
 const SPEED: f64 = 38.0; // px per second
 const HOP_SECS: f64 = 0.55;
 const WAVE_MS: u64 = 1600;
@@ -1474,7 +1474,7 @@ fn walk_step(st: S, gen: u64) {
                     d.step = d.step.wrapping_add(1);
                     if (d.target - d.x) * d.dir <= 0.0 {
                         d.gait = Gait::Rest;
-                        let rest = if night_now { 40.0 } else { 14.0 } + d.rand() * 30.0;
+                        let rest = if night_now { 45.0 } else { 20.0 } + d.rand() * 40.0;
                         d.until = now + Duration::from_secs_f64(rest);
                     }
                 }
