@@ -143,7 +143,12 @@ fn received(st: &S, win: &gtk::Window, p: &Variant) -> u32 {
         }
         // our screenshot script also sends a notification: the island already showed it
         let same_shot = s.event.as_ref().map_or(false, |e| e.kind == Mode::Shot && file.as_deref() == Some(e.path.as_str()));
-        (id, s.cfg.on("notifications") && (critical || !s.dash.dnd), same_shot)
+        // a focus session keeps banners back; they wait in Alerts
+        let focus = s.clock.focus && s.clock.running();
+        if focus && !critical {
+            s.focus_held += 1;
+        }
+        (id, s.cfg.on("notifications") && (critical || (!s.dash.dnd && !focus)), same_shot)
     };
     if let Some(f) = file.clone() {
         std::thread::spawn(move || {

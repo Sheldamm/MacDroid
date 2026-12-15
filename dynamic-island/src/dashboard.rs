@@ -1,8 +1,9 @@
 //! Dashboard — adapted from Ax-Shell / Ambxst. Click the island to open it.
 //!
 //! Tabs: Home (clock, weather, media, quick toggles, calendar, system monitor),
-//! Music, Clipboard (the Shelf of files + copied text), Calculator, Notes
-//! (typed right here), Wallpapers. Settings and power buttons sit in the header.
+//! Music, Timer (timer, stopwatch, focus), Clipboard (the Shelf of files +
+//! copied text), Calculator, Notes (typed right here), Alerts, Health (water,
+//! eye breaks and the robot, care.rs), Wallpapers. Settings and power buttons sit in the header.
 //! It closes when the pointer leaves it.
 
 use super::*;
@@ -11,13 +12,14 @@ use std::sync::Mutex;
 const BLUE: (f64, f64, f64) = (0.04, 0.52, 1.0);
 const RED: (f64, f64, f64) = (1.0, 0.27, 0.23);
 const ORANGE: (f64, f64, f64) = (1.0, 0.62, 0.04);
-const TABS: [&str; 8] = ["Home", "Music", "Timer", "Clipboard", "Calculator", "Notes", "Alerts", "Wallpapers"];
+const TABS: [&str; 9] = ["Home", "Music", "Timer", "Clipboard", "Calculator", "Notes", "Alerts", "Health", "Wallpapers"];
 pub const TAB_MUSIC: usize = 1;
 pub const TAB_TIMER: usize = 2;
 pub const TAB_CLIPBOARD: usize = 3;
 pub const TAB_CALC: usize = 4;
 pub const TAB_NOTES: usize = 5;
 pub const TAB_ALERTS: usize = 6;
+pub const TAB_HEALTH: usize = 7;
 const WALL_W: i32 = 280; // thumbnail width: two pixels per point of a wallpaper tile
 
 #[derive(Default)]
@@ -94,7 +96,7 @@ fn read_dnd() -> bool {
 
 /// CPU time (user + system, in clock ticks) of every process we can see.
 /// PRoot shows a frozen /proc/stat, so CPU use is summed from the processes.
-fn process_ticks() -> HashMap<u32, u64> {
+pub(crate) fn process_ticks() -> HashMap<u32, u64> {
     let mut m = HashMap::new();
     for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
         let Ok(pid) = e.file_name().to_string_lossy().parse::<u32>() else { continue };
@@ -361,6 +363,7 @@ fn select_tab(st: &S, win: &gtk::Window, tab: usize) {
     }
     sync_widgets(st);
     crate::timer_changed_or_redraw(st, win, tab == TAB_TIMER);
+    crate::robot::kick(st, win);
 }
 
 pub fn close(st: &S, win: &gtk::Window) {
@@ -543,6 +546,10 @@ pub fn leave(st: &S, win: &gtk::Window) {
 
 // ------------------------------------------------------------------ clicks
 pub fn click(st: &S, win: &gtk::Window, name: &str, x: f64) {
+    if crate::care::click(st, win, name) {
+        crate::redraw(win);
+        return;
+    }
     match name {
         "music:seek" => seek_to(st, win, x),
         "prev" => media_command(st, win, "Previous"),
@@ -576,7 +583,13 @@ pub fn click(st: &S, win: &gtk::Window, name: &str, x: f64) {
             {
                 let mut s = st.borrow_mut();
                 s.clock.reset();
+                s.focus_held = 0;
                 s.clock.stopwatch = n == "tmode:1";
+                let focus = n == "tmode:2";
+                if focus != s.clock.focus {
+                    s.clock.set = if focus { s.cfg.focus_minutes as u64 * 60 } else { 300 };
+                }
+                s.clock.focus = focus;
             }
             crate::timer_changed(st, win);
         }
@@ -596,7 +609,11 @@ pub fn click(st: &S, win: &gtk::Window, name: &str, x: f64) {
             crate::timer_changed(st, win);
         }
         "tbtn:reset" => {
-            st.borrow_mut().clock.reset();
+            {
+                let mut s = st.borrow_mut();
+                s.clock.reset();
+                s.focus_held = 0;
+            }
             crate::timer_changed(st, win);
         }
         // alerts tab
@@ -726,6 +743,7 @@ pub fn draw(st: &S, win: &gtk::Window, s: &mut State, cr: &cairo::Context, x: f6
         TAB_NOTES => notes_tab(s, cr, cx, cy, cw, ch, a),
         TAB_TIMER => timer_tab(s, cr, cx, cy, cw, ch, a),
         TAB_ALERTS => alerts_tab(s, cr, cx, cy, cw, ch, a),
+        TAB_HEALTH => crate::care::health_tab(s, cr, cx, cy, cw, ch, a),
         _ => walls_tab(s, cr, cx, cy, cw, ch, a),
     }
 }
@@ -1015,24 +1033,27 @@ fn music_tab(st: &S, win: &gtk::Window, s: &mut State, cr: &cairo::Context, cx: 
 
 #[allow(clippy::too_many_arguments)]
 const PRESETS: [(u64, &str); 6] = [(60, "1 min"), (180, "3 min"), (300, "5 min"), (600, "10 min"), (900, "15 min"), (1500, "25 min")];
+const FOCUS_PRESETS: [(u64, &str); 4] = [(900, "15 min"), (1500, "25 min"), (2700, "45 min"), (3000, "50 min")];
 
 #[allow(clippy::too_many_arguments)]
 fn timer_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, ch: f64, a: f64) {
-    // Timer | Stopwatch
-    let (sw, sx) = (232.0, cx + (cw - 232.0) / 2.0);
+    // Timer | Stopwatch | Focus
+    let (sw, sx) = (330.0, cx + (cw - 330.0) / 2.0);
+    let seg = (sw - 6.0) / 3.0;
     rounded(cr, sx, cy, sw, 30.0, 15.0);
     cr.set_source_rgba(1.0, 1.0, 1.0, 0.07 * a);
     let _ = cr.fill();
-    for (i, t) in ["Timer", "Stopwatch"].iter().enumerate() {
-        let bx = sx + 3.0 + i as f64 * (sw - 6.0) / 2.0;
-        let on = s.clock.stopwatch == (i == 1);
+    let mode = if s.clock.focus { 2 } else if s.clock.stopwatch { 1 } else { 0 };
+    for (i, t) in ["Timer", "Stopwatch", "Focus"].iter().enumerate() {
+        let bx = sx + 3.0 + i as f64 * seg;
+        let on = mode == i;
         if on {
-            rounded(cr, bx, cy + 3.0, (sw - 6.0) / 2.0, 24.0, 12.0);
+            rounded(cr, bx, cy + 3.0, seg, 24.0, 12.0);
             cr.set_source_rgba(1.0, 1.0, 1.0, 0.18 * a);
             let _ = cr.fill();
         }
-        text(cr, t, bx, cy + 8.0, (sw - 6.0) / 2.0, "Inter Semi-Bold 9.5", if on { WHITE } else { GRAY }, a, pango::Alignment::Center);
-        s.hits.push((format!("tmode:{i}"), (bx, cy + 3.0, (sw - 6.0) / 2.0, 24.0)));
+        text(cr, t, bx, cy + 8.0, seg, "Inter Semi-Bold 9.5", if on { WHITE } else { GRAY }, a, pango::Alignment::Center);
+        s.hits.push((format!("tmode:{i}"), (bx, cy + 3.0, seg, 24.0)));
     }
     // the time, big
     let col = crate::timer_color(s);
@@ -1052,11 +1073,15 @@ fn timer_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, ch: 
     }
     crate::mark_live((cx, ty - 2.0, cw, 86.0));
     // presets, before the timer starts
+    if s.clock.focus && !s.clock.live() {
+        text(cr, "Notifications wait in Alerts until the session ends", cx, ty + 100.0, cw, "Inter 9", GRAY, a, pango::Alignment::Center);
+    }
     if !s.clock.stopwatch && !s.clock.live() {
         let (pw, gap) = (74.0, 8.0);
-        let mut px = cx + (cw - (PRESETS.len() as f64 * (pw + gap) - gap)) / 2.0;
-        let py = ty + 94.0;
-        for (secs, label) in PRESETS {
+        let list: &[(u64, &str)] = if s.clock.focus { &FOCUS_PRESETS } else { &PRESETS };
+        let mut px = cx + (cw - (list.len() as f64 * (pw + gap) - gap)) / 2.0;
+        let py = ty + if s.clock.focus { 122.0 } else { 94.0 };
+        for &(secs, label) in list {
             let on = s.clock.set == secs;
             rounded(cr, px, py, pw, 30.0, 15.0);
             if on {

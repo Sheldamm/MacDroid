@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 pub struct Clock {
     pub stopwatch: bool, // false: counting down
+    pub focus: bool,     // a focus session (counts down, holds notifications)
     pub set: u64,        // timer length, seconds
     run_from: Option<Instant>,
     before: f64, // seconds counted before the current run
@@ -14,7 +15,7 @@ pub struct Clock {
 
 impl Default for Clock {
     fn default() -> Clock {
-        Clock { stopwatch: false, set: 300, run_from: None, before: 0.0, gen: 0 }
+        Clock { stopwatch: false, focus: false, set: 300, run_from: None, before: 0.0, gen: 0 }
     }
 }
 

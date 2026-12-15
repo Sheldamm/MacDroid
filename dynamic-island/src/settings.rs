@@ -1,0 +1,277 @@
+//! `dynamic-island --settings`: the settings window.
+//!
+//! It writes ~/.config/macbar/island.json (the island reloads it live), turns
+//! the island on or off, and sets whether it starts at login. It runs as its
+//! own process and never takes the island's single-instance lock.
+
+use super::*;
+
+const COLORS: [&str; 8] = ["white", "blue", "mint", "green", "purple", "pink", "orange", "yellow"];
+
+fn conf() -> serde_json::Value {
+    std::fs::read_to_string(conf_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).filter(|v: &serde_json::Value| v.is_object()).unwrap_or_else(|| serde_json::json!({}))
+}
+
+/// Change one event switch (events.<key>) in island.json.
+fn set_event(key: &str, on: bool) {
+    let path = conf_path();
+    let mut v = conf();
+    if !v["events"].is_object() {
+        v["events"] = serde_json::json!({});
+    }
+    v["events"][key] = serde_json::Value::Bool(on);
+    write_conf(&path, &v);
+}
+
+fn write_conf(path: &str, v: &serde_json::Value) {
+    if let Some(dir) = std::path::Path::new(path).parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = format!("{path}.tmp");
+    if std::fs::write(&tmp, serde_json::to_string_pretty(v).unwrap_or_default()).is_ok() {
+        let _ = std::fs::rename(&tmp, path);
+    }
+}
+
+fn set(key: &str, value: serde_json::Value) {
+    if let Some(dir) = std::path::Path::new(&conf_path()).parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    robot::set_conf(key, value);
+}
+
+/// The running island's pid (None: not running).
+fn running() -> Option<i32> {
+    let pid = read_trim(&format!("{}/dynamic-island.pid", run_dir())).parse::<i32>().ok()?;
+    (read_trim(&format!("/proc/{pid}/comm")) == "dynamic-island" && pid != std::process::id() as i32).then_some(pid)
+}
+
+fn island_exe() -> String {
+    let local = format!("{}/.local/bin/dynamic-island", home());
+    if std::path::Path::new(&local).exists() {
+        return local;
+    }
+    std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or(local)
+}
+
+fn start() {
+    use std::os::unix::process::CommandExt;
+    let mut c = Command::new(island_exe());
+    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // SAFETY: setsid() in the child only detaches it from our session.
+    unsafe {
+        c.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    let _ = c.spawn();
+}
+
+fn stop() {
+    if let Some(pid) = running() {
+        // SAFETY: kill(2) only sends a signal; the pid is our island (checked).
+        unsafe { libc::kill(pid, libc::SIGTERM) };
+    }
+}
+
+fn autostart_path() -> String {
+    format!("{}/.config/autostart/dynamic-island.desktop", home())
+}
+
+fn autostart_on() -> bool {
+    std::fs::read_to_string(autostart_path()).map_or(false, |s| !s.contains("Hidden=true"))
+}
+
+fn set_autostart(on: bool) {
+    let p = autostart_path();
+    if let Some(dir) = std::path::Path::new(&p).parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let body = format!(
+        "[Desktop Entry]\nType=Application\nName=Dynamic Island\nExec={}\nNoDisplay=true\n{}",
+        island_exe(),
+        if on { "" } else { "Hidden=true\n" }
+    );
+    let _ = std::fs::write(p, body);
+}
+
+struct Page {
+    boxx: gtk::Box,
+}
+
+impl Page {
+    fn section(&self, title: &str) {
+        let l = gtk::Label::new(None);
+        l.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
+        l.set_xalign(0.0);
+        l.set_margin_top(12);
+        self.boxx.pack_start(&l, false, false, 0);
+    }
+
+    fn frame(&self, title: &str, sub: &str, end: &impl IsA<gtk::Widget>) {
+        let frame = gtk::Frame::new(None);
+        let r = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        r.set_border_width(12);
+        let t = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let a = gtk::Label::new(Some(title));
+        a.set_xalign(0.0);
+        let b = gtk::Label::new(None);
+        b.set_markup(&format!("<small>{}</small>", glib::markup_escape_text(sub)));
+        b.set_xalign(0.0);
+        b.set_line_wrap(true);
+        b.style_context().add_class("dim-label");
+        t.pack_start(&a, false, false, 0);
+        t.pack_start(&b, false, false, 0);
+        r.pack_start(&t, true, true, 0);
+        end.set_valign(gtk::Align::Center);
+        r.pack_end(end, false, false, 0);
+        frame.add(&r);
+        self.boxx.pack_start(&frame, false, false, 0);
+    }
+
+    fn switch(&self, title: &str, sub: &str, on: bool, f: impl Fn(bool) + 'static) -> gtk::Switch {
+        let sw = gtk::Switch::new();
+        sw.set_active(on);
+        sw.connect_state_set(move |_, v| {
+            f(v);
+            Propagation::Proceed
+        });
+        self.frame(title, sub, &sw);
+        sw
+    }
+
+    /// A drop-down: `options` are (value, label); `f` gets the chosen value.
+    fn choice(&self, title: &str, sub: &str, options: Vec<(serde_json::Value, String)>, now: &serde_json::Value, f: impl Fn(serde_json::Value) + 'static) {
+        let combo = gtk::ComboBoxText::new();
+        for (i, (_, label)) in options.iter().enumerate() {
+            combo.append(Some(&i.to_string()), label);
+        }
+        combo.set_active(Some(options.iter().position(|(v, _)| v == now).unwrap_or(0) as u32));
+        combo.connect_changed(move |c| {
+            if let Some(i) = c.active_id().and_then(|s| s.parse::<usize>().ok()) {
+                f(options[i].0.clone());
+            }
+        });
+        self.frame(title, sub, &combo);
+    }
+}
+
+fn opts_str(list: &[(&str, &str)]) -> Vec<(serde_json::Value, String)> {
+    list.iter().map(|(v, l)| (serde_json::json!(v), l.to_string())).collect()
+}
+
+fn minutes(list: &[u64], off: bool) -> Vec<(serde_json::Value, String)> {
+    let mut v: Vec<_> = list.iter().map(|m| (serde_json::json!(m), format!("{m} minutes"))).collect();
+    if off {
+        v.push((serde_json::json!(0), "Off".into()));
+    }
+    v
+}
+
+pub fn run() {
+    if gtk::init().is_err() {
+        eprintln!("dynamic-island: cannot open the display");
+        std::process::exit(1);
+    }
+    let c = conf();
+    let b = |k: &str, d: bool| c.get(k).and_then(|x| x.as_bool()).unwrap_or(d);
+    let s = |k: &str, d: &str| serde_json::json!(c.get(k).and_then(|x| x.as_str()).unwrap_or(d));
+    let n = |k: &str, d: u64| serde_json::json!(c.get(k).and_then(|x| x.as_u64()).unwrap_or(d));
+    let ev = |k: &str| c.get("events").and_then(|e| e.get(k)).and_then(|x| x.as_bool()).unwrap_or(true);
+    let idle_now = if c.get("idle").is_none() && b("show_clock", false) { serde_json::json!("clock") } else { s("idle", "robot") };
+
+    let win = gtk::Window::new(gtk::WindowType::Toplevel);
+    win.set_title("Dynamic Island");
+    win.set_default_size(500, 700);
+    win.set_position(gtk::WindowPosition::Center);
+    let _ = win.set_icon_from_file(format!("{}/.local/share/icons/macbar/dynamic-island.svg", home()));
+    let hb = gtk::HeaderBar::new();
+    hb.set_title(Some("Dynamic Island"));
+    hb.set_show_close_button(true);
+    win.set_titlebar(Some(&hb));
+    let boxx = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    boxx.set_border_width(20);
+    let sc = gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
+    sc.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    sc.add(&boxx);
+    win.add(&sc);
+    let p = Page { boxx: boxx.clone() };
+
+    p.section("Island");
+    let run_sw = p.switch("Show the island", "Turn the Dynamic Island on or off now", running().is_some(), |on| {
+        if on && running().is_none() {
+            start();
+        } else if !on {
+            stop();
+        }
+    });
+    p.switch("Open at login", "Start automatically when the desktop starts", autostart_on(), set_autostart);
+
+    p.section("Appearance");
+    p.choice("When idle, show", "What the small pill shows when nothing happens", opts_str(&[("robot", "The robot"), ("clock_robot", "Time and robot"), ("clock", "The time"), ("none", "Nothing")]), &idle_now, |v| set("idle", v));
+    p.choice(
+        "Notch",
+        "Over a maximized or tiled window, the island moves up into the menu bar so it covers no tabs",
+        opts_str(&[("auto", "When a window is under it"), ("always", "Always"), ("never", "Never")]),
+        &s("notch", "auto"),
+        |v| set("notch", v),
+    );
+    p.switch("Hide when idle", "Only appear when something happens", b("hide_when_idle", false), |on| set("hide_when_idle", on.into()));
+    p.switch("Expand media on hover", "Otherwise click the pill to expand", b("expand_on_hover", true), |on| set("expand_on_hover", on.into()));
+
+    p.section("Robot");
+    p.switch("Robot", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
+    let colors: Vec<_> = COLORS.iter().map(|c| (serde_json::json!(c), format!("{}{}", c[..1].to_uppercase(), &c[1..]))).collect();
+    p.choice("Eye color", "The color of its eyes", colors, &s("eye_color", "white"), |v| set("eye_color", v));
+    p.choice("Wears", "Something to put on", opts_str(&[("none", "Nothing"), ("glasses", "Glasses"), ("hat", "A hat"), ("headphones", "Headphones")]), &s("accessory", "none"), |v| set("accessory", v));
+    for (key, title, sub, d) in [
+        ("follow_cursor", "Eyes follow the pointer", "It looks where the mouse is", true),
+        ("robot_sleep", "Sleepy at night", "Drowsy after 22:00 and asleep when nobody is around (move the mouse to wake it)", true),
+        ("robot_music", "Nods along to music", "Shows in the pill while music plays", true),
+        ("robot_reacts", "Reacts to things", "Startled by notifications, happy about copies and screenshots", true),
+        ("dock_robot", "Walks along the bottom", "A second robot walks along the screen's bottom and hops over the dock. Drag it anywhere; right-click it to hide", true),
+        ("robot_talks", "Talks in bubbles", "The walking robot says notifications and reminders in a speech bubble", true),
+    ] {
+        p.switch(title, sub, b(key, d), move |on| set(key, on.into()));
+    }
+
+    p.section("Health");
+    p.switch("Water reminders", "The robot gets thirsty: click the reminder when you drink", b("water_on", true), |on| set("water_on", on.into()));
+    p.choice("Remind me to drink every", "Between 08:00 and 22:00, until the goal is reached", minutes(&[30, 45, 60, 90, 120], false), &n("water_every", 60), |v| set("water_every", v));
+    let goals: Vec<_> = (4..=12).map(|g| (serde_json::json!(g), g.to_string())).collect();
+    p.choice("Glasses a day", "Your daily goal", goals, &n("water_goal", 8), |v| set("water_goal", v));
+    p.choice("Eye break every", "The robot shows a 20-second eye workout", minutes(&[20, 30, 45, 60], true), &n("eye_break", 30), |v| set("eye_break", v));
+    p.choice("Focus session", "Timer tab › Focus: notifications wait until it ends", minutes(&[15, 25, 45, 50], false), &n("focus_minutes", 25), |v| set("focus_minutes", v));
+    p.switch("Reminder sound", "A soft chime with each reminder", b("reminder_sound", true), |on| set("reminder_sound", on.into()));
+
+    p.section("Activities");
+    for (key, title, sub) in [
+        ("media", "Now Playing", "Music and videos from Firefox, Brave and other players"),
+        ("copy", "Copied text", "Show what you copied"),
+        ("screenshot", "Screenshots", "Thumbnail after Ctrl+Shift+3 / 4"),
+        ("wifi", "Wi-Fi", "Internet connected or lost"),
+        ("display", "Display", "Dark Mode, Night Shift and brightness changes"),
+        ("volume", "Volume", "Volume changes (if the sound device allows it)"),
+        ("notifications", "Notifications", "Messages from apps, in place of the corner pop-ups"),
+        ("timer", "Timer", "Timer and stopwatch in the pill (Ctrl+Alt+I opens the dashboard)"),
+    ] {
+        p.switch(title, sub, ev(key), move |on| set_event(key, on));
+    }
+
+    let btn = gtk::Button::with_label("Restart Island");
+    btn.set_halign(gtk::Align::End);
+    btn.set_margin_top(14);
+    btn.connect_clicked(move |_| {
+        stop();
+        let sw = run_sw.clone();
+        glib::timeout_add_local_once(Duration::from_millis(700), move || {
+            start();
+            sw.set_active(true);
+        });
+    });
+    boxx.pack_start(&btn, false, false, 0);
+    win.connect_destroy(|_| gtk::main_quit());
+    win.show_all();
+    gtk::main();
+}

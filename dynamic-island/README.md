@@ -9,7 +9,7 @@ A small black capsule (iPhone proportions) floats just below the menu bar, at th
 
 | State | Shows |
 |---|---|
-| Idle | a plain capsule (the time, if `show_clock` is on) |
+| Idle | the robot, the time and the robot, the time, or a plain capsule (`idle` setting) |
 | Compact | music or video playing: album art and a waveform |
 | Expanded | hover or click: art, title, artist, progress bar, previous / play-pause / next |
 | Banner | text copied, screenshot saved, Wi-Fi up or down, Dark Mode / Night Shift / brightness, volume |
@@ -19,9 +19,39 @@ A small black capsule (iPhone proportions) floats just below the menu bar, at th
 | Timer | a running timer or stopwatch is a Live Activity in the pill, or a ring in the circle next to music; the timer rings with a sound |
 | Drop | drag files onto the island: they go on the Shelf and are copied to the clipboard |
 | Drag out | drag a Shelf file, or a screenshot/file banner, out of the island into any app |
+| Notch | over a maximized or tiled window the island moves up into the menu bar and hangs from the top edge, so it covers no tabs; it floats again when the window goes |
+| Focus | Timer › Focus: a Pomodoro session; notifications wait in Alerts until it ends |
 
 Sizes change with a light spring animation. Only the island takes mouse clicks, so
 the rest of the screen stays usable.
+
+## The robot
+
+A small robot lives in the idle pill: two glowing rounded-square eyes (in the
+style of desk robots). It blinks, glances around, follows the pointer, yawns and
+stretches, gets sleepy at night and falls asleep when nobody is around (move the
+mouse to wake it). It nods along to music, sweats when the machine is hot or very
+busy, is startled by notifications and happy about copies and screenshots.
+Right-click it to poke it. Eye colour and something to wear (glasses, a hat,
+headphones) are in the settings and on the dashboard's Health tab.
+
+A second robot walks along the bottom of the screen. At the dock it hops up, walks
+along the top and hops down at the other end (not while a maximized window hides
+the dock). It waves when the pointer comes close, dances while music plays, and
+says notifications and reminders in a speech bubble. Drag it anywhere and let
+go: it falls back down. Right-click it to hide it.
+
+Health: the robot gets thirsty and reminds you to drink (click the reminder to
+log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
+60 minutes.
+
+Try an expression: `dynamic-island --robot happy` (also blink, glance, look,
+yawn, stretch, surprised, giggle, dizzy, shy, proud, wakeup, sleepy, sleep, hot,
+tired, focus, music, water, eyebreak).
+
+It costs little: it looks at the pointer once a second (five times a second while
+the pointer moves), draws frames only while a gesture plays, and repaints only the
+face. The notch listens to the window manager's events instead of polling.
 
 ## Requirements
 
@@ -40,16 +70,39 @@ install -Dm755 target/release/dynamic-island ~/.local/bin/dynamic-island
 
 ## Settings
 
-`~/.config/macbar/island.json`, reloaded while the island runs:
+`dynamic-island --settings` opens the settings window (also in the app grid as
+Dynamic Island). It writes `~/.config/macbar/island.json`, which the island
+reloads while it runs:
 
 ```json
 {
-  "show_clock": false,
+  "idle": "robot",
+  "notch": "auto",
   "hide_when_idle": false,
   "expand_on_hover": true,
-  "events": { "media": true, "copy": true, "screenshot": true, "wifi": true, "display": true, "volume": true }
+  "robot": true,
+  "eye_color": "white",
+  "accessory": "none",
+  "follow_cursor": true,
+  "robot_sleep": true,
+  "robot_music": true,
+  "robot_reacts": true,
+  "dock_robot": true,
+  "robot_talks": true,
+  "water_on": true,
+  "water_goal": 8,
+  "water_every": 60,
+  "eye_break": 30,
+  "reminder_sound": true,
+  "focus_minutes": 25,
+  "events": { "media": true, "copy": true, "screenshot": true, "wifi": true, "display": true, "volume": true, "notifications": true, "timer": true }
 }
 ```
+
+`idle`: robot, clock_robot, clock or none. `notch`: auto (when a window is under
+the island), always or never. `eye_color`: white, blue, mint, green, purple,
+pink, orange or yellow. `accessory`: none, glasses, hat or headphones.
+`eye_break`: minutes, 0 for off.
 
 Wi-Fi and display banners read small state files written by the companion menu bar
 scripts (`$XDG_RUNTIME_DIR/wifi-state-$USER`, `~/.config/macbar/display.conf`).

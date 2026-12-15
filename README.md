@@ -17,7 +17,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 - **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
 - **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
 - **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
-- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar.
+- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar. A little robot lives in it, and a second one walks along the bottom of the screen.
 - **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
 - **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
 - **Pinned theme versions.** WhiteSur theme, icons, cursors and wallpaper are fetched at fixed versions, so every install gets the same look.
@@ -45,9 +45,10 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
   - media controls;
   - banners for copy, screenshot and Wi-Fi;
   - notifications (it replaces xfce4-notifyd);
-  - a timer and stopwatch.
+  - a timer and stopwatch;
+  - a little robot with glowing eyes that blinks, follows the pointer, nods to music and reacts to what happens.
 
-  It also has a dashboard with music, clipboard Shelf, calculator, notes and wallpapers. See [dynamic-island/README.md](dynamic-island/README.md).
+  A second robot walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. It also has a dashboard with music, clipboard Shelf, calculator, notes and wallpapers. See [dynamic-island/README.md](dynamic-island/README.md).
 - **Quick Look** in Thunar (Ctrl+Y).
 - **Screenshots** in the same style as macOS shortcuts.
 - **Window buttons** on the left.

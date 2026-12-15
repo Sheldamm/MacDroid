@@ -1,7 +1,7 @@
 //! Dynamic Island for X11 (XFCE), modelled on dynisland and on the iPhone.
 //!
 //! A small black capsule floats just below the menu bar, at the top center:
-//!   idle      a small empty capsule (or the time, if turned on)
+//!   idle      the robot (robot.rs), the time, both, or an empty capsule
 //!   compact   media playing: album art + waveform
 //!   expanded  hover/click on media: art, title, artist, progress, controls
 //!   banner    text copied, screenshot, Wi-Fi, Dark Mode / Night Shift, volume
@@ -14,8 +14,12 @@
 //! Settings: ~/.config/macbar/island.json, reloaded live.
 
 mod calc;
+mod care;
+mod cover;
 mod dashboard;
 mod notify;
+mod robot;
+mod settings;
 mod shelf;
 mod timer;
 
@@ -35,6 +39,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const TOP: f64 = 31.0; // the menu bar is 26 px: float 5 px below it
+/// Where the island hangs when it is a notch: from the screen's top edge.
+const NOTCH_TOP: f64 = 0.0;
 const WIN_W: i32 = 720;
 const WIN_H: i32 = 440;
 const CIRCLE: f64 = 28.0;
@@ -70,7 +76,7 @@ fn size_of(m: Mode) -> (f64, f64) {
         Mode::Compact => (220.0, 28.0),
         Mode::Media => (400.0, 140.0),
         Mode::Banner | Mode::Shot | Mode::Volume => (300.0, 40.0),
-        Mode::Dash => (640.0, 380.0),
+        Mode::Dash => (700.0, 380.0),
         Mode::Drop => (300.0, 64.0),
         Mode::Notify => (340.0, 56.0),
         Mode::Timer => (196.0, 28.0),
@@ -101,24 +107,89 @@ fn read_trim(p: &str) -> String {
 }
 
 // ------------------------------------------------------------------ config
-struct Cfg {
+pub(crate) struct Cfg {
     hide_when_idle: bool,
-    show_clock: bool,
     expand_on_hover: bool,
     events: HashMap<String, bool>,
+    /// What the idle pill shows: robot, clock_robot, clock or none.
+    idle: String,
+    robot: bool,
+    eye_color: String,
+    accessory: String,
+    follow_cursor: bool,
+    robot_sleep: bool,
+    robot_music: bool,
+    robot_reacts: bool,
+    dock_robot: bool,
+    robot_talks: bool,
+    water_on: bool,
+    water_goal: u32,
+    water_every: u32,
+    water_from: i32,
+    water_to: i32,
+    eye_break: u32,
+    reminder_sound: bool,
+    focus_minutes: u32,
+    /// auto (a notch while a window is under it), always or never.
+    notch: String,
 }
 
 impl Cfg {
     fn load() -> Cfg {
-        let mut c = Cfg { hide_when_idle: false, show_clock: false, expand_on_hover: true, events: HashMap::new() };
+        let mut c = Cfg {
+            hide_when_idle: false,
+            expand_on_hover: true,
+            events: HashMap::new(),
+            idle: "robot".into(),
+            robot: true,
+            eye_color: "white".into(),
+            accessory: "none".into(),
+            follow_cursor: true,
+            robot_sleep: true,
+            robot_music: true,
+            robot_reacts: true,
+            dock_robot: true,
+            robot_talks: true,
+            water_on: true,
+            water_goal: 8,
+            water_every: 60,
+            water_from: 8,
+            water_to: 22,
+            eye_break: 30,
+            reminder_sound: true,
+            focus_minutes: 25,
+            notch: "auto".into(),
+        };
         if let Ok(v) = std::fs::read_to_string(conf_path())
             .map_err(|_| ())
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).map_err(|_| ()))
         {
             let b = |k: &str, d: bool| v.get(k).and_then(|x| x.as_bool()).unwrap_or(d);
+            let st = |k: &str, d: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string();
+            let n = |k: &str, d: u64| v.get(k).and_then(|x| x.as_u64()).unwrap_or(d);
             c.hide_when_idle = b("hide_when_idle", false);
-            c.show_clock = b("show_clock", false);
             c.expand_on_hover = b("expand_on_hover", true);
+            // older settings only had show_clock
+            let old = if b("show_clock", false) { "clock" } else { "robot" };
+            c.idle = st("idle", old);
+            c.robot = b("robot", true);
+            c.eye_color = st("eye_color", "white");
+            c.accessory = st("accessory", "none");
+            c.follow_cursor = b("follow_cursor", true);
+            c.robot_sleep = b("robot_sleep", true);
+            c.robot_music = b("robot_music", true);
+            c.robot_reacts = b("robot_reacts", true);
+            c.dock_robot = b("dock_robot", true);
+            c.robot_talks = b("robot_talks", true);
+            c.water_on = b("water_on", true);
+            c.water_goal = n("water_goal", 8).clamp(1, 20) as u32;
+            c.water_every = n("water_every", 60).clamp(10, 240) as u32;
+            c.water_from = n("water_from", 8).min(23) as i32;
+            c.water_to = n("water_to", 22).clamp(1, 24) as i32;
+            c.eye_break = n("eye_break", 30).min(240) as u32;
+            c.reminder_sound = b("reminder_sound", true);
+            c.focus_minutes = n("focus_minutes", 25).clamp(5, 120) as u32;
+            c.notch = st("notch", "auto");
             if let Some(ev) = v.get("events").and_then(|e| e.as_object()) {
                 for (k, x) in ev {
                     if let Some(on) = x.as_bool() {
@@ -131,6 +202,12 @@ impl Cfg {
     }
     fn on(&self, ev: &str) -> bool {
         *self.events.get(ev).unwrap_or(&true)
+    }
+    fn shows_robot(&self) -> bool {
+        self.robot && (self.idle == "robot" || self.idle == "clock_robot")
+    }
+    fn shows_clock(&self) -> bool {
+        self.idle == "clock" || (self.idle == "clock_robot" && self.robot)
     }
 }
 
@@ -369,11 +446,13 @@ struct Event {
     muted: bool,
     note: u32,    // notification id (Mode::Notify)
     sub2: String, // notification: the app's name
+    robot: Option<robot::Act>, // the robot shows this instead of the icon
+    action: String,            // what a click does (water: log a glass)
 }
 
 impl Event {
     fn banner(icon: &str, title: &str, sub: &str) -> Event {
-        Event { kind: Mode::Banner, icon: icon.into(), title: title.into(), sub: sub.into(), ok: false, thumb: None, path: String::new(), paths: Vec::new(), pct: 0, muted: false, note: 0, sub2: String::new() }
+        Event { kind: Mode::Banner, icon: icon.into(), title: title.into(), sub: sub.into(), ok: false, thumb: None, path: String::new(), paths: Vec::new(), pct: 0, muted: false, note: 0, sub2: String::new(), robot: None, action: String::new() }
     }
 }
 
@@ -383,6 +462,7 @@ struct State {
     sw: Spring,
     sh: Spring,
     sc: Spring,
+    top: Spring, // the pill's top: floating, or a notch at the screen's edge
     event: Option<Event>,
     event_id: u64,
     promoted: bool,
@@ -413,11 +493,24 @@ struct State {
     drag_paths: Vec<String>,
     drag_icon: Option<Pixbuf>,
     quiet_clip_until: Option<Instant>, // our own clipboard change: no banner
+    robot: robot::Robot,
+    care: care::Care,
+    focus_held: u32, // notifications kept back during a focus session
 }
 
 type S = Rc<RefCell<State>>;
 
 impl State {
+    /// The size of a mode; the idle pill grows to hold the time and the robot.
+    fn size(&self, m: Mode) -> (f64, f64) {
+        match m {
+            Mode::Idle if self.robot.caption.is_some() && self.cfg.robot => (190.0, 28.0),
+            Mode::Idle if self.cfg.idle == "clock_robot" && self.cfg.robot => (132.0, 28.0),
+            Mode::Timer if self.clock.focus => (220.0, 28.0),
+            Mode::Banner if self.event.as_ref().map_or(false, |e| e.robot.is_some()) => (340.0, 40.0),
+            _ => size_of(m),
+        }
+    }
     fn media_on(&self) -> bool {
         self.media.player.is_some() && self.cfg.on("media")
     }
@@ -444,6 +537,14 @@ impl State {
             Some(e) if self.media_on() && !self.promoted && e.kind != Mode::Volume => (self.base_mode(), true),
             Some(e) => (e.kind, self.timer_on()),
             None => (self.base_mode(), self.timer_on() && self.media_on()),
+        }
+    }
+    /// Hang from the screen's top edge (a window is under the island).
+    fn notch(&self) -> bool {
+        match self.cfg.notch.as_str() {
+            "always" => true,
+            "never" => false,
+            _ => cover::covered(),
         }
     }
     fn timer_on(&self) -> bool {
@@ -494,8 +595,9 @@ impl State {
         let (w, h, c) = (self.sw.v, self.sh.v, self.sc.v);
         let gap = GAP * (c / CIRCLE).min(1.0);
         let left = (WIN_W as f64 - (w + gap + c)) / 2.0;
-        self.main_rect = (left, TOP, w, h);
-        self.circle_rect = (left + w + gap, TOP, c, c);
+        let top = self.top.v;
+        self.main_rect = (left, top, w, h);
+        self.circle_rect = (left + w + gap, top, c, c);
         let pill = union(self.main_rect, self.circle_rect);
         PILL.with(|p| p.set(pill));
     }
@@ -510,12 +612,14 @@ fn set_target(st: &S, win: &gtk::Window) {
     {
         let mut s = st.borrow_mut();
         let (m, circle) = s.modes();
-        let (w, h) = size_of(m);
+        let (w, h) = s.size(m);
         s.sw.t = w;
         s.sh.t = h;
         s.sc.t = if circle { CIRCLE } else { 0.0 };
+        s.top.t = if s.notch() { NOTCH_TOP } else { TOP };
     }
     start_tick(st, win);
+    robot::kick(st, win);
 }
 
 fn start_tick(st: &S, win: &gtk::Window) {
@@ -535,6 +639,7 @@ fn start_tick(st: &S, win: &gtk::Window) {
 const STEP_US: i64 = 16_667; // the spring moves in 1/60 s steps
 
 fn tick(st: &S, win: &gtk::Window, now_us: i64) -> ControlFlow {
+    count(1);
     let (moving, wave, dmg) = {
         let mut s = st.borrow_mut();
         let before = union(s.main_rect, s.circle_rect);
@@ -546,13 +651,15 @@ fn tick(st: &S, win: &gtk::Window, now_us: i64) -> ControlFlow {
         s.frame_at = Some(now_us);
         let mut moving = false;
         for _ in 0..steps {
-            moving = s.sw.step() | s.sh.step() | s.sc.step();
+            moving = s.sw.step() | s.sh.step() | s.sc.step() | s.top.step();
             if !moving {
                 break;
             }
         }
         s.layout_rects();
-        (moving, s.wave_wanted(), union(before, union(s.main_rect, s.circle_rect)))
+        let u = union(before, union(s.main_rect, s.circle_rect));
+        // the notch's flares reach 7 px past the sides
+        (moving, s.wave_wanted(), (u.0 - 8.0, u.1, u.2 + 16.0, u.3))
     };
     update_shape(st, win);
     dashboard::sync_widgets(st);
@@ -580,6 +687,7 @@ pub(crate) fn start_wave(st: &S, win: &gtk::Window) {
 /// One beat of the live loop. A waveform needs 20 fps; timer digits only
 /// change once a second, so then it sleeps until the next change.
 fn live_step(st: S, win: gtk::Window, n: u32) {
+    count(3);
     let (go, busy, progress, digits, delay) = {
         let mut s = st.borrow_mut();
         let t = s.timer_text();
@@ -627,6 +735,32 @@ fn update_shape(st: &S, win: &gtk::Window) {
 }
 
 fn show_event(st: &S, win: &gtk::Window, ev: Event, secs: f64) {
+    // the robot reacts in the pill first (startled, happy), then the banner
+    let react = robot::reaction_for(&st.borrow(), ev.kind, &ev.title);
+    if let Some(act) = react {
+        robot::play(st, win, act);
+        let (st2, w2) = (st.clone(), win.clone());
+        glib::timeout_add_local_once(Duration::from_millis(450), move || show_event_now(&st2, &w2, ev, secs));
+        return;
+    }
+    show_event_now(st, win, ev, secs);
+}
+
+fn show_event_now(st: &S, win: &gtk::Window, ev: Event, secs: f64) {
+    if let Some(a) = ev.robot {
+        st.borrow_mut().robot.play_for(a, secs);
+    }
+    // the walking robot says it too (not the volume: it changes in steps)
+    if ev.kind != Mode::Volume && st.borrow().cfg.robot_talks {
+        let line = match ev.kind {
+            Mode::Notify if !ev.sub.is_empty() => {
+                let sep = if ev.title.ends_with(['!', '?', '.', ':']) { " " } else { ": " };
+                format!("{}{}{}", ev.title, sep, ev.sub)
+            }
+            _ => ev.title.clone(),
+        };
+        robot::say(&line, secs);
+    }
     let eid = {
         let mut s = st.borrow_mut();
         s.event_id += 1;
@@ -640,6 +774,9 @@ fn show_event(st: &S, win: &gtk::Window, ev: Event, secs: f64) {
         let mine = st2.borrow().event_id == eid;
         if mine {
             let mut s = st2.borrow_mut();
+            if let Some(a) = s.event.as_ref().and_then(|e| e.robot) {
+                s.robot.stop(a);
+            }
             s.event = None;
             s.promoted = false;
         }
@@ -776,7 +913,15 @@ pub(crate) fn timer_changed(st: &S, win: &gtk::Window) {
 }
 
 fn timer_done(st: &S, win: &gtk::Window) {
-    st.borrow_mut().clock.reset();
+    let (focus, held) = {
+        let mut s = st.borrow_mut();
+        let f = s.clock.focus;
+        s.clock.reset();
+        (f, std::mem::take(&mut s.focus_held))
+    };
+    if focus {
+        return focus_done(st, win, held);
+    }
     let sound = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga";
     if let Ok(mut c) = Command::new("paplay").arg(sound).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
         std::thread::spawn(move || {
@@ -785,6 +930,28 @@ fn timer_done(st: &S, win: &gtk::Window) {
     }
     let mut e = Event::banner("alarm-symbolic", "Timer", "Time's up");
     e.ok = true;
+    show_event(st, win, e, 8.0);
+}
+
+/// The end of a focus session: the robot is proud, and says what waited.
+fn focus_done(st: &S, win: &gtk::Window, held: u32) {
+    let sound = "/usr/share/sounds/freedesktop/stereo/complete.oga";
+    if let Ok(mut c) = Command::new("paplay").arg(sound).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        std::thread::spawn(move || {
+            let _ = c.wait();
+        });
+    }
+    let sub = match held {
+        0 => "Well done!".to_string(),
+        1 => "1 notification is waiting".to_string(),
+        n => format!("{n} notifications are waiting"),
+    };
+    let mut e = Event::banner("", "Focus done", &sub);
+    e.robot = Some(robot::Act::Proud);
+    e.ok = true;
+    if held > 0 {
+        e.action = "alerts".into();
+    }
     show_event(st, win, e, 8.0);
 }
 
@@ -805,6 +972,16 @@ fn setup_watchers(st: &S, win: &gtk::Window) {
     let (st2, w2) = (st.clone(), win.clone());
     glib::unix_signal_add_local(libc::SIGUSR1, move || {
         dashboard::toggle(&st2, &w2);
+        ControlFlow::Continue
+    });
+    // `dynamic-island --robot NAME` sends SIGUSR2
+    let (st2, w2) = (st.clone(), win.clone());
+    glib::unix_signal_add_local(libc::SIGUSR2, move || {
+        let name = read_trim(&robot_request());
+        let _ = std::fs::remove_file(robot_request());
+        if !robot::show_named(&st2, &w2, &name) {
+            debug(&format!("unknown robot gesture {name:?}"));
+        }
         ControlFlow::Continue
     });
     // clipboard
@@ -936,6 +1113,7 @@ fn setup_watchers(st: &S, win: &gtk::Window) {
         glib::timeout_add_local_once(Duration::from_millis(120), move || {
             st3.borrow_mut().cfg = Cfg::load();
             set_target(&st3, &w3);
+            robot::dock_place(&st3);
             redraw(&w3);
         });
     });
@@ -1140,6 +1318,17 @@ fn on_click(st: &S, win: &gtk::Window, x: f64, y: f64) {
         let s = st.borrow();
         (s.circle_is_timer(), s.event.as_ref().filter(|e| e.kind == Mode::Notify).map(|e| e.note))
     };
+    let action = st.borrow().event.as_ref().filter(|e| e.kind == main_mode).map(|e| e.action.clone()).unwrap_or_default();
+    if !in_circle && action == "water" {
+        st.borrow_mut().event = None;
+        care::glass(st, win, 1);
+        return;
+    }
+    if !in_circle && action == "alerts" {
+        st.borrow_mut().event = None;
+        dashboard::open_tab(st, win, dashboard::TAB_ALERTS);
+        return;
+    }
     if in_circle && circle_timer {
         dashboard::open_tab(st, win, dashboard::TAB_TIMER);
         return;
@@ -1174,6 +1363,31 @@ fn on_click(st: &S, win: &gtk::Window, x: f64, y: f64) {
 }
 
 // ------------------------------------------------------------------ drawing helpers
+/// The pill's outline. `f` (0..1) turns it into a notch: the round top
+/// corners morph into flares that curve out into the screen's top edge, as on
+/// a MacBook. The bottom corners stay round.
+fn pill_path(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64, f: f64) {
+    if f <= 0.0 {
+        rounded(cr, x, y, w, h, r);
+        return;
+    }
+    let r = r.min(h / 2.0).min(w / 2.0);
+    let f = f.min(1.0);
+    let rt = r * (1.0 - f); // what is left of the round top corners
+    let e = 7.0 * f; // the flares
+    let side = y + rt + e; // where the sides start
+    cr.new_path();
+    cr.move_to(x - e + rt, y);
+    cr.line_to(x + w + e - rt, y);
+    // top right: convex while floating, concave (a flare) as a notch
+    cr.curve_to(x + w - rt * 0.45 + e * 0.35, y, x + w, y + rt * 0.45 + e * 0.35, x + w, side);
+    cr.arc(x + w - r, y + h - r, r, 0.0, PI / 2.0);
+    cr.arc(x + r, y + h - r, r, PI / 2.0, PI);
+    cr.line_to(x, side);
+    cr.curve_to(x, y + rt * 0.45 + e * 0.35, x + rt * 0.45 - e * 0.35, y, x - e + rt, y);
+    cr.close_path();
+}
+
 fn rounded(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     let r = r.min(h / 2.0).min(w / 2.0).max(0.0);
     cr.new_sub_path();
@@ -1308,11 +1522,13 @@ fn art_pixbuf(st: &S, win: &gtk::Window, s: &mut State, size: i32) -> Option<Pix
 
 // ------------------------------------------------------------------ drawing
 fn draw(st: &S, win: &gtk::Window, cr: &cairo::Context) {
+    count(2);
     // a partial repaint (only the waveform) runs this too: keep the old spots then
     let (cx0, cy0, cx1, cy1) = cr.clip_extents().unwrap_or((0.0, 0.0, 0.0, 0.0));
     if (cx1 - cx0) * (cy1 - cy0) > 2000.0 {
         WAVES.with(|v| v.borrow_mut().clear());
         TIMERS.with(|v| v.borrow_mut().clear());
+        robot::clear_faces();
     }
     cr.set_operator(cairo::Operator::Source);
     cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
@@ -1327,14 +1543,17 @@ fn draw(st: &S, win: &gtk::Window, cr: &cairo::Context) {
     if w >= 2.0 && h >= 2.0 {
         // a capsule while small, then rounded corners like the expanded iPhone island
         let r = if h <= 44.0 { h / 2.0 } else if m == Mode::Dash { 28.0 } else { 32.0 };
-        rounded(cr, x, y, w, h, r);
+        // 0 floating .. 1 a notch at the screen's top edge
+        let f = ((TOP - s.top.v) / (TOP - NOTCH_TOP)).clamp(0.0, 1.0);
+        pill_path(cr, x, y, w, h, r, f);
         cr.set_source_rgb(0.0, 0.0, 0.0);
         let _ = cr.fill_preserve();
-        // a hairline edge, so it still reads on dark windows
+        // a hairline edge, so it still reads on dark windows (a notch has none:
+        // it is part of the screen's edge)
         cr.set_line_width(1.0);
-        cr.set_source_rgba(1.0, 1.0, 1.0, 0.09);
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.09 * (1.0 - f));
         let _ = cr.stroke();
-        let (tw, th) = size_of(m);
+        let (tw, th) = s.size(m);
         let a = (1.0 - ((tw - w).abs() + (th - h).abs()) / 30.0).max(0.0);
         if a > 0.02 {
             let _ = cr.save();
@@ -1342,15 +1561,43 @@ fn draw(st: &S, win: &gtk::Window, cr: &cairo::Context) {
             cr.clip();
             match m {
                 Mode::Idle => {
-                    if s.cfg.show_clock {
+                    let robot = s.cfg.shows_robot();
+                    if let Some((name, _)) = s.robot.caption.clone().filter(|_| s.cfg.robot) {
+                        // trying a gesture out: its name, then the face
+                        text(cr, &name, x + 18.0, y + (h - 16.0) / 2.0, w - 100.0, "Inter Semi-Bold 10", robot::eye_rgb(&s.cfg.eye_color), a, pango::Alignment::Left);
+                        robot::face_in_island(cr, s, false, x + w - 46.0, y + 14.0, 1.0, a);
+                    } else if s.cfg.shows_clock() {
                         let t = glib::DateTime::now_local().ok().and_then(|d| d.format("%H.%M").ok()).map(|g| g.to_string()).unwrap_or_default();
-                        text(cr, &t, x, y + (h - 16.0) / 2.0, w, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Center);
+                        if robot {
+                            text(cr, &t, x + 16.0, y + (h - 16.0) / 2.0, 50.0, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Left);
+                        } else {
+                            text(cr, &t, x, y + (h - 16.0) / 2.0, w, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Center);
+                        }
+                    }
+                    if robot && s.robot.caption.is_none() {
+                        let fx = if s.cfg.shows_clock() { x + w - 40.0 } else { x + w / 2.0 };
+                        robot::face_in_island(cr, s, false, fx, y + 14.0, 1.0, a);
                     }
                 }
                 Mode::Compact => {
                     let art = art_pixbuf(st, win, s, 64);
                     draw_pixbuf(cr, &art, x + 5.0, y + 4.0, h - 8.0, 6.0, a);
-                    draw_wave(cr, s.media.status == "Playing", x + w - 34.0, y + 7.0, h - 14.0, a);
+                    let playing = s.media.status == "Playing";
+                    draw_wave(cr, playing, x + w - 34.0, y + 7.0, h - 14.0, a);
+                    if s.cfg.robot && s.cfg.robot_music {
+                        // the robot nods along, repainted with the waveform
+                        let (fx, fy) = (x + w / 2.0, y + 14.0);
+                        robot::face_in_island(cr, s, playing, fx, fy, 0.85, a);
+                        if playing {
+                            let r = (fx - 34.0, y + 1.0, 68.0, h - 2.0);
+                            WAVES.with(|v| {
+                                let mut v = v.borrow_mut();
+                                if !v.contains(&r) {
+                                    v.push(r);
+                                }
+                            });
+                        }
+                    }
                 }
                 Mode::Media => draw_media(st, win, s, cr, x, y, w, a),
                 Mode::Dash => dashboard::draw(st, win, s, cr, x, y, w, h, a),
@@ -1504,6 +1751,10 @@ fn draw_banner(s: &State, cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, a
             let _ = cr.paint_with_alpha(a);
             let _ = cr.restore();
         }
+        _ if e.robot.is_some() => {
+            robot::face_in_island(cr, s, false, x + 30.0, y + h / 2.0 - 1.5, 0.9, a);
+            tx = x + 58.0;
+        }
         _ => draw_icon(cr, &e.icon, x + 16.0, y + (h - 18.0) / 2.0, a, 18),
     }
     let tw = make_layout(cr, &e.title, "Inter Semi-Bold 10").pixel_size().0 as f64;
@@ -1542,7 +1793,15 @@ fn ring(cr: &cairo::Context, cx: f64, cy: f64, r: f64, p: f64, col: (f64, f64, f
 fn draw_timer_pill(s: &State, cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, a: f64) {
     let col = timer_color(s);
     ring(cr, x + 17.0, y + h / 2.0, 7.5, s.clock.progress(), col, a);
-    let label = if s.clock.stopwatch { "Stopwatch" } else { "Timer" };
+    if s.clock.focus && s.cfg.robot {
+        // focus: the robot works along, serious
+        text(cr, "Focus", x + 32.0, y + (h - 14.0) / 2.0, 60.0, "Inter 9", GRAY, a, pango::Alignment::Left);
+        robot::face_in_island(cr, s, false, x + 104.0, y + 14.0, 0.85, a);
+        text(cr, &s.clock.short(), x + w - 92.0, y + (h - 16.0) / 2.0, 78.0, "Inter Semi-Bold 11", col, a, pango::Alignment::Right);
+        mark_live((x, y, w, h));
+        return;
+    }
+    let label = if s.clock.stopwatch { "Stopwatch" } else if s.clock.focus { "Focus" } else { "Timer" };
     text(cr, label, x + 32.0, y + (h - 14.0) / 2.0, 80.0, "Inter 9", GRAY, a, pango::Alignment::Left);
     text(cr, &s.clock.short(), x + w - 92.0, y + (h - 16.0) / 2.0, 78.0, "Inter Semi-Bold 11", col, a, pango::Alignment::Right);
     mark_live((x, y, w, h));
@@ -1594,8 +1853,35 @@ fn send_toggle() -> bool {
     unsafe { libc::kill(pid, libc::SIGUSR1) == 0 }
 }
 
+fn robot_request() -> String {
+    format!("{}/dynamic-island.robot", run_dir())
+}
+
+/// `--robot NAME`: ask the running island's robot to show a gesture or mood.
+fn send_robot(name: &str) -> bool {
+    let Ok(pid) = read_trim(&format!("{}/dynamic-island.pid", run_dir())).parse::<i32>() else { return false };
+    if read_trim(&format!("/proc/{pid}/comm")) != "dynamic-island" || std::fs::write(robot_request(), name).is_err() {
+        return false;
+    }
+    // SAFETY: kill(2) only sends a signal; the pid was checked above.
+    unsafe { libc::kill(pid, libc::SIGUSR2) == 0 }
+}
+
 fn main() {
     if std::env::args().any(|a| a == "--toggle") && send_toggle() {
+        return;
+    }
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--settings") {
+        settings::run();
+        return;
+    }
+    if let Some(i) = args.iter().position(|a| a == "--robot") {
+        let name = args.get(i + 1).cloned().unwrap_or_default();
+        if !send_robot(&name) {
+            eprintln!("dynamic-island: the island is not running");
+            std::process::exit(1);
+        }
         return;
     }
     let Some(_lock) = single_instance() else { return }; // already running
@@ -1621,7 +1907,9 @@ fn main() {
     win.resize(WIN_W, WIN_H);
     win.add_events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK | gdk::EventMask::KEY_PRESS_MASK | gdk::EventMask::ENTER_NOTIFY_MASK | gdk::EventMask::LEAVE_NOTIFY_MASK | gdk::EventMask::POINTER_MOTION_MASK);
     if let Some(g) = gdk::Display::default().and_then(|d| d.monitor(0)).map(|m| m.geometry()) {
-        win.move_(g.x() + (g.width() - WIN_W) / 2, g.y());
+        let (ox, oy) = (g.x() + (g.width() - WIN_W) / 2, g.y());
+        win.move_(ox, oy);
+        robot::ORIGIN.with(|o| o.set((ox as f64, oy as f64)));
     }
 
     let (w0, h0) = size_of(Mode::Idle);
@@ -1630,6 +1918,7 @@ fn main() {
         sw: Spring::new(w0),
         sh: Spring::new(h0),
         sc: Spring::new(0.0),
+        top: Spring::new(TOP),
         event: None,
         event_id: 0,
         promoted: false,
@@ -1660,6 +1949,9 @@ fn main() {
         drag_paths: Vec::new(),
         drag_icon: None,
         quiet_clip_until: None,
+        robot: robot::Robot::default(),
+        care: care::Care::load(),
+        focus_held: 0,
     }));
 
     {
@@ -1684,6 +1976,18 @@ fn main() {
         win.connect_button_release_event(move |_, ev| {
             let pressed = st2.borrow_mut().press.take();
             let dragging = st2.borrow().dragging;
+            if ev.button() == 3 {
+                // right-click pokes the robot
+                let (x, y) = ev.position();
+                let on_robot = {
+                    let s = st2.borrow();
+                    inside(s.main_rect, x, y) && ((s.modes().0 == Mode::Idle && s.cfg.shows_robot()) || (s.modes().0 == Mode::Compact && s.cfg.robot && s.cfg.robot_music))
+                };
+                if on_robot {
+                    robot::poke(&st2, &w2);
+                }
+                return Propagation::Stop;
+            }
             if ev.button() == 1 && pressed.is_some() && !dragging {
                 let (x, y) = ev.position();
                 on_click(&st2, &w2, x, y);
@@ -1854,16 +2158,49 @@ fn main() {
         });
     }
     {
-        let w2 = win.clone();
+        let (st2, w2) = (st.clone(), win.clone());
         glib::timeout_add_seconds_local(5, move || {
-            redraw(&w2); // the clock
+            let clock = {
+                let s = st2.borrow();
+                s.modes().0 == Mode::Idle && s.cfg.shows_clock()
+            };
+            if clock {
+                redraw(&w2); // the clock
+            }
             ControlFlow::Continue
         });
     }
 
     setup_watchers(&st, &win);
+    report_counts();
     dashboard::setup_notes(&st, &win);
+    care::setup(&st, &win);
+    {
+        // a window under the floating island turns it into a notch
+        let (ox, oy) = robot::ORIGIN.with(|o| o.get());
+        let cx = ox + WIN_W as f64 / 2.0;
+        let zone = (cx - 80.0, cx + 80.0, oy + TOP + size_of(Mode::Idle).1);
+        let (st2, w2) = (st.clone(), win.clone());
+        cover::setup(zone, move |_| set_target(&st2, &w2));
+    }
     win.show_all();
+    robot::setup_dock(&st);
     set_target(&st, &win);
     gtk::main();
+}
+
+/// ISLAND_DEBUG=1: how often each loop runs (1 tick, 2 draw, 3 live, 4 robot, 5 dock), every 10 s.
+static COUNTS: [std::sync::atomic::AtomicU64; 10] = [const { std::sync::atomic::AtomicU64::new(0) }; 10];
+pub(crate) fn count(i: usize) {
+    COUNTS[i].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+fn report_counts() {
+    if std::env::var_os("ISLAND_DEBUG").is_none() {
+        return;
+    }
+    glib::timeout_add_seconds_local(10, || {
+        let v: Vec<u64> = COUNTS.iter().map(|c| c.swap(0, std::sync::atomic::Ordering::Relaxed)).collect();
+        eprintln!("dynamic-island: per 10 s: tick {} draw {} live {} robot {} dock {} xev {} xprop {} xstruct {} look {}", v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]);
+        ControlFlow::Continue
+    });
 }

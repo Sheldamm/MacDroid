@@ -171,6 +171,8 @@ find . -type f | sed 's|^\./||' | sort | while read -r rel; do
 done
 cd "$REPO"
 [ $ISLAND = 1 ] && [ -n "${ISLAND_BIN:-}" ] && put .local/bin/dynamic-island "$ISLAND_BIN" raw
+# The settings window is part of the island now (dynamic-island --settings).
+rm -f "$HOME/.local/bin/dynamic-island-settings.py"
 
 # Default cursor for apps that do not read xsettings.
 printf '[Icon Theme]\nName=Default\nInherits=WhiteSur-cursors\n' > "$TMP/cursor.theme"
