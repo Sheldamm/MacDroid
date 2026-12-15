@@ -233,7 +233,7 @@ pub fn health_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64,
         chip(cr, &mut s.hits, format!("robot:acc:{k}"), l, cx + 14.0 + i as f64 * (cwid + 5.0), y + 30.0, cwid, on, WHITE, a);
     }
     let on = s.cfg.dock_robot;
-    chip(cr, &mut s.hits, "robot:dock".into(), if on { "On the dock: on" } else { "On the dock: off" }, cx + 14.0, y + 62.0, w1 - 28.0, on, GREEN, a);
+    chip(cr, &mut s.hits, "robot:dock".into(), if on { "Walking robot: on" } else { "Walking robot: off" }, cx + 14.0, y + 62.0, w1 - 28.0, on, GREEN, a);
 
     // water
     let wx = cx + w1 + gap;

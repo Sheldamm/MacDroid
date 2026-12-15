@@ -89,6 +89,7 @@ pub struct Robot {
     glance: f64, // -1 left, 1 right
     force: Option<(Mood, Instant)>, // `--robot hot` etc.: show a mood for a while
     fast_until: Instant, // the pointer moved lately: watch it closely
+    greeted: i32,        // the day (of the year) it last said good morning
     pub caption: Option<(String, Instant)>, // `--robot`: the gesture's name, beside the face
 }
 
@@ -115,6 +116,7 @@ impl Default for Robot {
             glance: 1.0,
             force: None,
             fast_until: now,
+            greeted: 0,
             caption: None,
         }
     }
@@ -790,17 +792,31 @@ fn step(st: S, win: gtk::Window) {
         if let Some(p) = pointer() {
             let r = &mut s.robot;
             if (p.0 - r.ptr.0).abs() + (p.1 - r.ptr.1).abs() > 2.0 {
+                let idle_for = r.last_move.elapsed();
                 r.ptr = p;
                 r.last_move = now;
                 r.fast_until = now + Duration::from_secs(3);
+                let mut line = None;
                 if let Some(since) = r.asleep_since.take() {
                     let a = if since.elapsed() > Duration::from_secs(20) { Act::WakeUp } else { Act::Blink };
                     r.play(a);
                     // back after a long time away: the walking robot says hello
-                    if since.elapsed() > Duration::from_secs(300) && s.cfg.robot_talks {
+                    if since.elapsed() > Duration::from_secs(300) {
                         let late = glib::DateTime::now_local().map_or(false, |d| d.hour() < 5);
-                        say(if late { "Still up? It's late" } else { "Welcome back!" }, 3.5);
+                        line = Some(if late { "Still up? It's late" } else { "Welcome back!" });
                     }
+                }
+                // the first time someone is here in the morning: good morning
+                if idle_for > Duration::from_secs(60) {
+                    if let Ok(d) = glib::DateTime::now_local() {
+                        if (5..12).contains(&d.hour()) && r.greeted != d.day_of_year() {
+                            r.greeted = d.day_of_year();
+                            line = Some("Good morning!");
+                        }
+                    }
+                }
+                if let Some(l) = line.filter(|_| s.cfg.robot_talks) {
+                    say(l, 3.5);
                 }
             }
         }
