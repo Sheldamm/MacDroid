@@ -1,5 +1,5 @@
 #!/bin/sh
-# tiny-mac-style installer: a macOS-style XFCE desktop for Debian 13
+# MacDroid installer: a macOS-style XFCE desktop for Debian 13
 # (made for Tiny Computer / PRoot on Android, works on a normal Debian XFCE too).
 #
 #   ./install.sh                 everything
@@ -14,9 +14,9 @@ set -eu
 
 REPO=$(cd "$(dirname "$0")" && pwd)
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tiny-mac-style"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/macdroid"
 STAMP=$(date +%Y%m%d-%H%M%S)
-BACKUP="$DATA/tiny-mac-style/backup-$STAMP"
+BACKUP="$DATA/macdroid/backup-$STAMP"
 
 DEPS=1 THEMES=1 ISLAND=1 ROFI=1 SESSION=1
 for a in "$@"; do

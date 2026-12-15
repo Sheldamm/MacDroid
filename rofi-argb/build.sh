@@ -5,7 +5,7 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-WORK="${XDG_CACHE_HOME:-$HOME/.cache}/tiny-mac-style/rofi"
+WORK="${XDG_CACHE_HOME:-$HOME/.cache}/macdroid/rofi"
 POOL=https://deb.debian.org/debian/pool/main/r/rofi
 
 # Debian archive version of rofi (not a local build), without a binNMU suffix.
@@ -38,7 +38,7 @@ echo "==> Patch applies to rofi $SRCV"
   echo
   echo "  * Pick a 32-bit visual that really is ARGB (argb-visual.patch)."
   echo
-  echo " -- tiny-mac-style <noreply@localhost>  $(date -R)"
+  echo " -- MacDroid <noreply@localhost>  $(date -R)"
   echo
   cat debian/changelog
 } > debian/changelog.new && mv debian/changelog.new debian/changelog

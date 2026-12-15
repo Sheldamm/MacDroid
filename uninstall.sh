@@ -8,8 +8,11 @@ set -eu
 SESSION=1
 [ "${1:-}" = --files-only ] && { SESSION=0; shift; }
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-B=${1:-$(ls -d "$DATA"/tiny-mac-style/backup-* 2>/dev/null | sort | tail -1)}
-[ -n "$B" ] && [ -d "$B/files" ] || { echo "No backup found in $DATA/tiny-mac-style" >&2; exit 1; }
+# Newest backup by its time stamp; installs from before the rename to MacDroid kept theirs in tiny-mac-style/.
+B=${1:-$(for d in "$DATA"/macdroid/backup-* "$DATA"/tiny-mac-style/backup-*; do
+  [ -d "$d" ] && printf '%s %s\n' "${d##*/}" "$d"
+done | sort | tail -1 | cut -d' ' -f2-)}
+[ -n "$B" ] && [ -d "$B/files" ] || { echo "No backup found in $DATA/macdroid" >&2; exit 1; }
 echo "==> Restoring $B"
 
 RUNNING=0

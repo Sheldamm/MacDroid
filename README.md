@@ -1,4 +1,4 @@
-# tiny-mac-style
+# MacDroid
 
 **Your Android device, with a Mac-style desktop.**
 
@@ -8,11 +8,11 @@ A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. Y
 ![Debian 13 XFCE](https://img.shields.io/badge/Debian%2013-XFCE-A81D33?logo=debian&logoColor=white)
 ![Tested on arm64 PRoot](https://img.shields.io/badge/tested%20on-arm64%20PRoot-3DDC84?logo=android&logoColor=white)
 
-![tiny-mac-style desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
+![MacDroid desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
 
-## Why tiny-mac-style
+## Why MacDroid
 
-Most "macOS themes" stop at colors and icons. tiny-mac-style also brings the way a Mac works:
+Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac works:
 
 - **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
 - **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
@@ -73,8 +73,8 @@ Most "macOS themes" stop at colors and icons. tiny-mac-style also brings the way
 Run it inside your XFCE session as your normal user (not root):
 
 ```sh
-git clone https://github.com/Sheldamm/tiny-mac-style.git
-cd tiny-mac-style
+git clone https://github.com/Sheldamm/MacDroid.git
+cd MacDroid
 ./install.sh
 ```
 
@@ -109,7 +109,7 @@ The first run takes a while on a phone, because it compiles Dynamic Island and r
 ./uninstall.sh
 ```
 
-This brings back the files from the latest backup in `~/.local/share/tiny-mac-style/`.
+This brings back the files from the latest backup in `~/.local/share/macdroid/`. Backups made before the project was renamed from tiny-mac-style are in `~/.local/share/tiny-mac-style/`, and `uninstall.sh` finds those too.
 
 These stay installed, and you can remove them by hand:
 
@@ -119,7 +119,7 @@ These stay installed, and you can remove them by hand:
 
 ## Like it?
 
-If tiny-mac-style makes your device feel like a Mac, give the repository a star. Issues and pull requests are welcome.
+If MacDroid makes your device feel like a Mac, give the repository a star. Issues and pull requests are welcome.
 
 ## Credits
 

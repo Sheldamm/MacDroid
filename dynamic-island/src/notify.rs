@@ -49,7 +49,7 @@ pub fn serve(bus: &gio::DBusConnection) -> Option<gio::OwnerId> {
         // runs on the main thread: the state is reached through with_app()
         |conn, _sender, _path, _iface, method, params, inv| match method {
             "GetCapabilities" => inv.return_value(Some(&(vec!["body", "actions", "icon-static", "persistence"],).to_variant())),
-            "GetServerInformation" => inv.return_value(Some(&("Dynamic Island", "tiny-mac-style", env!("CARGO_PKG_VERSION"), "1.2").to_variant())),
+            "GetServerInformation" => inv.return_value(Some(&("Dynamic Island", "MacDroid", env!("CARGO_PKG_VERSION"), "1.2").to_variant())),
             "CloseNotification" => {
                 let id = params.child_value(0).get::<u32>().unwrap_or(0);
                 with_app(|st, win| remove(st, win, id));
