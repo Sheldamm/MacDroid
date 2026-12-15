@@ -38,7 +38,7 @@ Most "macOS themes" stop at colors and icons. tiny-mac-style also brings the way
   - Control Center;
   - search;
   - the clock.
-- **Dock** (Plank) with the WhiteSur theme and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names.
+- **Dock** (Plank) with the WhiteSur theme and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
 - **Apps**: a full-screen app grid with categories (Productivity, Internet, ...), built on rofi and cached so it opens in about half a second.
 - **Spotlight**: search apps, clipboard history and emoji.
 - **Dynamic Island** (Rust, GTK 3): a capsule below the menu bar. It shows:

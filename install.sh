@@ -198,6 +198,14 @@ rebrand() {
 icon_of() { f="$DATA/icons/WhiteSur/apps/scalable/$1.svg"; [ -f "$f" ] && echo "$f" || echo ""; }
 
 rebrand thunar.desktop Finder "$(icon_of org.xfce.thunar)" Thunar "" || true
+# xfdesktop draws the desktop but ships no .desktop entry, so the menu bar could only show its
+# X class ("Xfdesktop"). On a Mac the desktop belongs to Finder, so describe it that way and keep
+# it out of menus. The file is named after xfdesktop's GtkApplication ID, and StartupWMClass is
+# its X class, so window matchers (the menu bar, BAMF) find it.
+f_icon=$(icon_of org.xfce.thunar); [ -n "$f_icon" ] || f_icon=org.xfce.thunar
+printf '[Desktop Entry]\nType=Application\nName=Finder\nExec=xfdesktop\nIcon=%s\nNoDisplay=true\nStartupWMClass=xfdesktop\n' \
+  "$f_icon" > "$TMP/org.xfce.xfdesktop.desktop"
+put .local/share/applications/org.xfce.xfdesktop.desktop "$TMP/org.xfce.xfdesktop.desktop"
 rebrand xfce-settings-manager.desktop "System Settings" "$(icon_of org.xfce.settings.manager)" Xfce4-settings-manager "" || true
 if in_proot; then
   # Chromium/Electron sandboxes cannot start under PRoot; VirGL has no GLES3 for Brave's GPU process.
