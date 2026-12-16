@@ -158,7 +158,7 @@ fn fetch_weather(d: &mut Dash) {
     });
 }
 
-fn poll_weather(d: &mut Dash) {
+fn poll_weather(d: &mut Dash, talks: bool) {
     let got = d.weather_rx.lock().ok().and_then(|mut g| g.take());
     if let Some(s) = got {
         let p: Vec<&str> = s.split('|').collect();
@@ -169,7 +169,7 @@ fn poll_weather(d: &mut Dash) {
             d.weather = Some((temp, p[1].trim().to_string(), place));
             d.weather_seen = Some(Instant::now());
             // rain just started: the walking robot opens its umbrella and says so
-            if raining(d) && !was {
+            if raining(d) && !was && talks {
                 crate::robot::say("It's raining outside", 4.0);
             }
         }
@@ -282,6 +282,7 @@ pub fn open(st: &S, win: &gtk::Window) {
         let mut s = st.borrow_mut();
         let playing = s.media_on() && s.media.status == "Playing";
         let has_media = s.media_on();
+        let talks = s.cfg.robot_talks;
         let d = &mut s.dash;
         // music playing: open straight to it
         if playing {
@@ -308,7 +309,7 @@ pub fn open(st: &S, win: &gtk::Window) {
             d.walls = list_walls();
         }
         sample_sys(d);
-        poll_weather(d);
+        poll_weather(d, talks);
         d.gen
     };
     // xfconf-query takes a moment: ask it in a thread, the dashboard opens right away
@@ -338,7 +339,8 @@ pub fn open(st: &S, win: &gtk::Window) {
             if s.dash.tab == 0 && n % 2 == 0 {
                 sample_sys(&mut s.dash);
             }
-            poll_weather(&mut s.dash);
+            let talks = s.cfg.robot_talks;
+            poll_weather(&mut s.dash, talks);
             // only Home (clock) and Music (progress) change by themselves
             s.dash.tab == 0 || s.dash.tab == TAB_MUSIC
         };

@@ -966,7 +966,9 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
         "rain" => {
             // the walking robot shows its umbrella for a while
             st.borrow_mut().robot.rain_until = Some(Instant::now() + Duration::from_secs(8));
-            say("It's raining outside", 4.0);
+            if st.borrow().cfg.robot_talks {
+                say("It's raining outside", 4.0);
+            }
             dock_repaint();
             let st2 = st.clone();
             glib::timeout_add_local_once(Duration::from_secs(8), move || {
