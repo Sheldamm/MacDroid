@@ -2986,3 +2986,35 @@ fn shelf_window(st: &S) {
     w.add(&area);
     w.show_all();
 }
+
+/// The first time Shell Bot runs on its own: it says hello and shows, one
+/// bubble at a time, what it can do (only once; remembered in its notes).
+pub fn first_tour(st: &S) {
+    if !crate::buddy_mode() || !buddy::text("tour").is_empty() {
+        return;
+    }
+    let name = st.borrow().cfg.bot_name.clone();
+    let lines = [
+        (3, format!("Hi! I'm {name}")),
+        (9, "Rub the pointer over my head to pet me".to_string()),
+        (16, "Right-click me: focus, my shelf, settings".to_string()),
+        (23, "I can climb onto your windows too".to_string()),
+    ];
+    for (at, line) in lines {
+        let st2 = st.clone();
+        glib::timeout_add_local_once(Duration::from_secs(at), move || {
+            if at == 3 {
+                // it waves hello
+                DOCK.with(|d| {
+                    if let Some(d) = d.borrow_mut().as_mut() {
+                        d.wave_at = Some(Instant::now());
+                        d.last_wave = Instant::now();
+                    }
+                });
+                walk_kick(&st2);
+            }
+            say(&line, 5.0);
+        });
+    }
+    buddy::set_text("tour", "1");
+}

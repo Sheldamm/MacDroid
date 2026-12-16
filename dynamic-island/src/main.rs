@@ -2318,6 +2318,7 @@ fn main() {
         win.show_all();
     }
     robot::setup_dock(&st);
+    robot::first_tour(&st);
     set_target(&st, &win);
     gtk::main();
 }

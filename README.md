@@ -44,7 +44,7 @@ Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and wa
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
 ```
 
-Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it.
+Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it. Its own page: **[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**.
 
 - **Walks and hops.** It strolls along the floor and jumps up onto the dock and back down.
 - **Climbs onto your windows.** Now and then it flies up onto a window's title bar, walks along it and sometimes falls asleep there. Move the window and it rides along; close it and it falls off.

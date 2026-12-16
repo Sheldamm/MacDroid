@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shell Bot: a little desktop pet for Linux · MacDroid</title>
+<meta name="description" content="Shell Bot is a small robot that walks along your Linux desktop, climbs onto your windows, likes being petted and reminds you to drink water. Written in Rust. Part of MacDroid, a Mac-style desktop for Android tablets.">
+<meta name="keywords" content="linux desktop pet, desktop buddy, desktop mascot, x11, xfce, rust, gtk-rs, tiny computer, proot, android linux desktop, mac style xfce">
+<meta property="og:title" content="Shell Bot: a little desktop pet for Linux">
+<meta property="og:description" content="A small robot that walks along your screen, climbs onto your windows and likes being petted. One command to install, no sudo.">
+<meta property="og:image" content="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-pet.gif">
+<meta property="og:url" content="https://sheldamm.github.io/MacDroid/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot.png">
+<style>
+  :root { --bg: #0e1320; --card: #161d2e; --text: #e8ecf4; --dim: #9aa5bb; --accent: #2bc4a8; --line: #26304a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; }
+  header img { width: 120px; image-rendering: auto; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 12px 0 10px; letter-spacing: -0.02em; }
+  h2 { font-size: 26px; margin: 56px 0 14px; letter-spacing: -0.01em; }
+  .lead { color: var(--dim); font-size: 19px; max-width: 640px; margin: 0 auto; }
+  .install { margin: 28px auto 8px; max-width: 760px; background: #0a0f1a; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
+  .install code { flex: 1; white-space: normal; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; color: #d6f5ee; }
+  button { background: var(--accent); color: #062a23; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  .note { color: var(--dim); font-size: 14px; text-align: center; }
+  .note a, p a, li a, footer a { color: var(--accent); }
+  .shots { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 36px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px; color: var(--dim); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card b { display: block; margin-bottom: 4px; }
+  .card span { color: var(--dim); font-size: 15px; }
+  .wide img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; text-align: center; }
+  @media (max-width: 680px) { .shots { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot.png" alt="Shell Bot, a small black robot with white eyes">
+  <h1>Shell Bot, a little robot<br>for your Linux desktop</h1>
+  <p class="lead">It walks along the bottom of your screen, climbs onto your windows, likes being petted, and reminds you to drink water and take breaks.</p>
+  <div class="install">
+    <code id="cmd">curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh</code>
+    <button id="copy" type="button">Copy</button>
+  </div>
+  <p class="note">X11 desktops (XFCE, GNOME on Xorg, KDE Plasma X11, Cinnamon, MATE) · arm64 and x86_64 · no sudo · <a href="https://github.com/Sheldamm/MacDroid/blob/main/get-shell-bot.sh">read the script first</a></p>
+</header>
+
+<div class="shots">
+  <figure>
+    <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-climb.gif" alt="Shell Bot flies up onto a window and rides along when the window moves">
+    <figcaption>It flies up onto a window and rides along when you move it.</figcaption>
+  </figure>
+  <figure>
+    <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-pet.gif" alt="Rubbing the pointer over Shell Bot's head makes hearts appear">
+    <figcaption>Rub the pointer over its head to pet it.</figcaption>
+  </figure>
+</div>
+
+<h2>What it does</h2>
+<div class="grid">
+  <div class="card"><b>Walks and climbs</b><span>Hops over your dock, flies up onto window tops, falls off when you minimize the window.</span></div>
+  <div class="card"><b>Likes company</b><span>Pet it, drag it around, let it fall. It says good morning and welcome back.</span></div>
+  <div class="card"><b>Focus buddy</b><span>Right-click › Focus: it goes exploring and comes back with a find for its shelf.</span></div>
+  <div class="card"><b>Looks after you</b><span>Water, eye-break and stand-up reminders, in a speech bubble. It celebrates your birthday.</span></div>
+  <div class="card"><b>Moods</b><span>Dances to your music, holds an umbrella when it rains, gets sleepy at night.</span></div>
+  <div class="card"><b>Light</b><span>One ~1.2 MB Rust binary, drawn with cairo, no image files. Clicks pass through everywhere but its body.</span></div>
+</div>
+
+<h2>Twelve poses, and counting</h2>
+<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-poses.png" alt="Shell Bot in twelve poses: waving, sitting, on its phone, stretching, dancing and more"></div>
+
+<h2>Part of MacDroid</h2>
+<p>Shell Bot started in <a href="https://github.com/Sheldamm/MacDroid">MacDroid</a>, a Mac-style XFCE desktop for Android tablets running Debian in PRoot (<a href="https://github.com/Cateners/tiny_container">Tiny Computer / Tiny Container</a>): its own light and dark theme, a dock, Spotlight-style search and a Dynamic Island with media, timers and notifications. On Tiny Container, MacDroid also has a one-command fix for Chrome, Chromium and Brave crashing.</p>
+<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/desktop-dark.png" alt="The MacDroid desktop in dark mode, with a menu bar, the Dynamic Island, a dock and Shell Bot"></div>
+
+<footer>
+  <a href="https://github.com/Sheldamm/MacDroid">GitHub</a> · <a href="https://github.com/Sheldamm/MacDroid/releases/latest">Latest release</a> · <a href="https://github.com/Sheldamm/MacDroid/discussions">Questions and ideas</a> · <a href="https://github.com/Sheldamm/MacDroid/blob/main/README.zh-CN.md">简体中文</a><br>
+  Uninstall: <code>sh get-shell-bot.sh --uninstall</code>
+</footer>
+</main>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var b = this;
+    navigator.clipboard.writeText(document.getElementById('cmd').textContent).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>

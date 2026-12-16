@@ -38,7 +38,7 @@ Shell Bot 是 MacDroid 的小机器人。它住在灵动岛里，也会在屏幕
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
 ```
 
-右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。
+右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。主页：**[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**。
 
 - **走路和跳跃。** 在地面上溜达，跳上 Dock 再跳下来。
 - **爬上你的窗口。** 时不时飞到窗口的标题栏上走一走，有时还在上面睡着。移动窗口它会跟着走；关闭窗口它就掉下来。

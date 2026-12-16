@@ -93,6 +93,8 @@ exploring), its shelf, Settings (`shell-bot --settings`, only its own options)
 and Quit. It uses its own lock and pid file (`shell-bot.pid`); when the island
 starts, the standalone one steps aside, and `shell-bot` does not start while the
 island runs. [get-shell-bot.sh](../get-shell-bot.sh) installs it from the release.
+The first time it runs on its own it shows, in four speech bubbles, how to pet
+it and what its right-click menu does (once; remembered as the note `tour`).
 
 ## Requirements
 
