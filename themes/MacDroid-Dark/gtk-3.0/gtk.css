@@ -1,0 +1,22 @@
+/* MacDroid Dark: GTK 3 on top of Adwaita-dark (which is built into GTK) */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color md_accent #0F9A6E;
+@define-color md_accent_fg #FFFFFF;
+@define-color md_accent_soft rgba(25,201,151,0.20);
+@define-color md_bg #1E2025;
+@define-color md_view #24272D;
+@define-color md_card #2A2D33;
+@define-color md_fg #E8EAED;
+@define-color md_fg_dim #9AA0A8;
+@define-color md_border #363A42;
+@define-color md_header #2A2D33;
+@define-color md_sidebar #202328;
+@define-color md_button #2F3339;
+@define-color md_button_hover #363B42;
+@define-color md_button_active #3F444C;
+@define-color md_switch_off #4A4F58;
+@define-color md_shadow rgba(0,0,0,0.30);
+
+@import url("macdroid-accent.css");
+@import url("macdroid.css");

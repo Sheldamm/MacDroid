@@ -22,7 +22,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 - **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar. **Shell Bot**, a little robot, lives in it and walks along the bottom of the screen.
 - **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
 - **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
-- **Pinned theme versions.** WhiteSur theme, icons, cursors and wallpaper are fetched at fixed versions, so every install gets the same look.
+- **Its own look.** MacDroid draws its own theme: squircle window buttons shaped like Shell Bot's eyes, a teal accent, a frosted dock and two wallpapers, in light and dark. Prefer WhiteSur? Use `--theme=whitesur`.
 - **Open source** under the MIT license.
 
 **[Install it in three commands →](#install)**
@@ -73,9 +73,27 @@ Try any face from **Dynamic Island Settings › Shell Bot › Try an expression*
 
 <br clear="right">
 
+## Its own look
+
+MacDroid has its own theme, drawn by a small Rust program in [theme/](theme/) (`theme/build.sh` redraws it into [themes/](themes/)). It is Mac-like, not a copy of macOS.
+
+| Light | Dark |
+|---|---|
+| ![MacDroid Light: Finder and a text editor with teal selection and squircle window buttons on the Night wallpaper](screenshots/desktop.png) | ![MacDroid Dark: the same windows in the dark theme](screenshots/desktop-dark.png) |
+
+- **Window buttons** are rounded squares, like Shell Bot's eyes: coral to close, amber to hide, teal to zoom. They turn grey on windows in the background, and show ×, − and □ when you point at them.
+- **Teal accent** for selections, switches, checkboxes, sliders and tabs, in GTK 3 apps and in the window frame.
+- **Light and Dark**, switched by Dark Mode in the island dashboard (or automatically at night).
+- **A frosted dock** that lets the wallpaper show through.
+- **Sharp on HiDPI.** Every window frame also comes at 2× (`MacDroid-Light-xhdpi`).
+- **Two wallpapers**, Night and Dawn:
+
+![The two MacDroid wallpapers: Night, teal and violet waves on deep blue, and Dawn, pastel waves](screenshots/wallpapers.jpg)
+
+Icons and cursors come from WhiteSur. `./install.sh --theme=whitesur` uses the WhiteSur GTK theme and wallpaper instead; MacDroid's theme stays installed, so you can switch later in the XFCE Appearance and Window Manager settings.
+
 ## What you get
 
-![MacDroid desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
 
 ![Menu bar](screenshots/menubar.png)
 ![Dock](screenshots/dock.png)
@@ -88,7 +106,7 @@ Try any face from **Dynamic Island Settings › Shell Bot › Try an expression*
   - Control Center;
   - search;
   - the clock.
-- **Dock** (Plank) with the WhiteSur theme and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
+- **Dock** (Plank) with MacDroid's frosted style and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
 - **Apps**: a full-screen app grid with categories (Productivity, Internet, ...), built on rofi and cached so it opens in about half a second.
 - **Spotlight**: search apps, clipboard history and emoji.
 - **Dynamic Island** (Rust, GTK 3): a capsule below the menu bar. It shows:
@@ -101,9 +119,9 @@ Try any face from **Dynamic Island Settings › Shell Bot › Try an expression*
   Shell Bot also walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. See [The Dynamic Island](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
 - **Quick Look** in Thunar (Ctrl+Y).
 - **Screenshots** in the same style as macOS shortcuts.
-- **Window buttons** on the left.
+- **Window buttons** on the left, in MacDroid's squircle style.
 - **Software brightness** overlay, because PRoot cannot reach the backlight.
-- **Theme**: WhiteSur GTK, icons and cursors, the Inter font, and a WhiteSur wallpaper.
+- **Theme**: [MacDroid's own](#its-own-look) GTK and window theme, WhiteSur icons and cursors, the Inter font and MacDroid wallpapers.
 
 ### Shortcuts
 
@@ -132,7 +150,7 @@ cd MacDroid
 The script does these steps in order:
 
 1. Installs the needed packages with `apt-get` (it asks for your sudo password).
-2. Downloads the WhiteSur theme, icons, cursors and wallpaper from their upstream repositories, at pinned versions.
+2. Downloads the WhiteSur icons and cursors from their upstream repositories, at pinned versions. MacDroid's own theme comes with the repository.
 3. Builds Dynamic Island with cargo.
 4. Builds the patched rofi (see below).
 5. Backs up every file it replaces, then installs the config and reloads the panel and dock.
@@ -144,7 +162,8 @@ The first run takes a while on a phone, because it compiles Dynamic Island and r
 | `--no-island` | skip Dynamic Island and keep xfce4-notifyd |
 | `--no-rofi-patch` | skip the patched rofi |
 | `--no-deps` | do not install packages |
-| `--no-themes` | do not download WhiteSur |
+| `--theme=whitesur` | use the WhiteSur GTK theme and wallpaper instead of MacDroid's own |
+| `--no-themes` | do not download WhiteSur icons and cursors (or theme) |
 | `--files-only` | only copy config files (no apt, downloads, builds or session reload) |
 
 ## Tiny Computer notes
@@ -164,7 +183,7 @@ This brings back the files from the latest backup in `~/.local/share/macdroid/`.
 
 These stay installed, and you can remove them by hand:
 
-- themes in `~/.themes`, icons and cursors in `~/.local/share/icons`;
+- the WhiteSur themes in `~/.themes`, icons and cursors in `~/.local/share/icons`;
 - the packages installed with apt;
 - the patched rofi. To go back to Debian's version: `sudo apt-mark unhold rofi && sudo apt install --reinstall rofi=<debian version>`.
 
@@ -174,7 +193,8 @@ If MacDroid makes your device feel like a Mac, give the repository a star. Issue
 
 ## Credits
 
-- [WhiteSur GTK theme, icon theme, cursors and wallpapers](https://github.com/vinceliuice) by Vince Liuice (GPL-3.0). They are downloaded at install time; they are not part of this repository.
+- [WhiteSur icon theme and cursors](https://github.com/vinceliuice) by Vince Liuice (GPL-3.0), and with `--theme=whitesur` the WhiteSur GTK theme and wallpaper. They are downloaded at install time; they are not part of this repository.
+- MacDroid's GTK theme builds on GTK's own Adwaita theme (LGPL-2.1), which every GTK 3 install includes. The window frames, dock style and wallpapers are drawn by [theme/](theme/).
 - [Inter](https://rsms.me/inter/) font (OFL), from Debian's `fonts-inter`.
 - XFCE, Plank and rofi.
 

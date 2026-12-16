@@ -75,12 +75,17 @@ fn read_clips() -> Vec<String> {
 }
 
 fn list_walls() -> Vec<String> {
-    let dir = format!("{}/.local/share/backgrounds/WhiteSur", home());
-    let mut v: Vec<String> = std::fs::read_dir(dir)
-        .map(|r| r.filter_map(|e| e.ok()).map(|e| e.path().to_string_lossy().to_string()).filter(|p| p.ends_with(".jpg") || p.ends_with(".png")).collect())
-        .unwrap_or_default();
-    v.sort();
-    v
+    // the MacDroid wallpapers first, then WhiteSur's if they are installed
+    let mut all = Vec::new();
+    for set in ["MacDroid", "WhiteSur"] {
+        let dir = format!("{}/.local/share/backgrounds/{set}", home());
+        let mut v: Vec<String> = std::fs::read_dir(dir)
+            .map(|r| r.filter_map(|e| e.ok()).map(|e| e.path().to_string_lossy().to_string()).filter(|p| p.ends_with(".jpg") || p.ends_with(".png")).collect())
+            .unwrap_or_default();
+        v.sort();
+        all.extend(v);
+    }
+    all
 }
 
 fn wall_props() -> Vec<String> {

@@ -1,0 +1,163 @@
+/* MacDroid: the shared part of the light and dark GTK 3 theme.
+   Colours come from the @md_* names defined in gtk.css. */
+
+/* ---- surfaces ---- */
+window, .background, dialog .dialog-vbox { background-color: @md_bg; color: @md_fg; }
+.view, iconview, textview text, treeview.view, list, .list, row { background-color: @md_view; color: @md_fg; }
+.dim-label, label.dim-label, .subtitle { color: @md_fg_dim; }
+separator { background-color: @md_border; min-width: 1px; min-height: 1px; }
+frame > border, .frame { border-color: @md_border; border-radius: 10px; }
+link, *:link { color: @md_accent; }
+
+/* ---- selection ---- */
+*:selected, selection, .view:selected, iconview:selected, treeview.view:selected,
+row:selected, flowboxchild:selected, entry selection, textview text selection,
+label selection {
+  background-color: @md_accent; color: @md_accent_fg;
+}
+row:hover:not(:selected) { background-color: @md_accent_soft; }
+treeview.view:hover:not(:selected) { background-color: transparent; }
+
+/* ---- header bars and title bars ---- */
+headerbar, .titlebar:not(headerbar) {
+  background-image: none; background-color: @md_header; color: @md_fg;
+  border: none; border-bottom: 1px solid @md_border; box-shadow: none;
+  min-height: 38px; padding: 0 8px;
+}
+headerbar:backdrop { background-color: @md_header; }
+headerbar .title { font-weight: 600; }
+headerbar .subtitle { color: @md_fg_dim; }
+
+/* ---- buttons ---- */
+button {
+  background-image: none; background-color: @md_button; color: @md_fg;
+  border: 1px solid @md_border; border-radius: 8px;
+  box-shadow: 0 1px 1px @md_shadow; text-shadow: none; -gtk-icon-shadow: none;
+  min-height: 26px; padding: 2px 10px;
+  transition: background-color 120ms ease;
+}
+button:hover { background-image: none; background-color: @md_button_hover; }
+button:active, button:checked { background-image: none; background-color: @md_button_active; box-shadow: none; }
+button:disabled { background-color: @md_bg; color: alpha(@md_fg, 0.4); box-shadow: none; }
+button.flat, button.flat:backdrop, headerbar button:not(.suggested-action):not(.destructive-action),
+.toolbar button, toolbar button { background-color: transparent; border-color: transparent; box-shadow: none; }
+button.flat:hover, headerbar button:hover, toolbar button:hover { background-color: alpha(@md_fg, 0.08); }
+button.flat:checked, headerbar button:checked, toolbar button:checked { background-color: alpha(@md_fg, 0.14); }
+button.suggested-action, button.default:focus {
+  background-color: @md_accent; color: @md_accent_fg; border-color: transparent;
+}
+button.suggested-action:hover { background-color: shade(@md_accent, 1.08); }
+button.suggested-action:active { background-color: shade(@md_accent, 0.9); }
+button.destructive-action { background-color: #E5484D; color: #FFFFFF; border-color: transparent; }
+button.destructive-action:hover { background-color: #EC5D62; }
+button.circular, button.image-button.circular { border-radius: 9999px; }
+spinbutton button, combobox button { border-radius: 8px; }
+
+/* ---- entries ---- */
+entry, spinbutton:not(.vertical), searchbar entry {
+  background-image: none; background-color: @md_view; color: @md_fg;
+  border: 1px solid @md_border; border-radius: 8px; box-shadow: none; min-height: 28px;
+}
+entry:focus, spinbutton:focus {
+  border-color: @md_accent; box-shadow: 0 0 0 2px @md_accent_soft;
+}
+entry image { color: @md_fg_dim; }
+
+/* ---- switches, checks, radios ---- */
+switch {
+  background-image: none; background-color: @md_switch_off; border: none;
+  border-radius: 9999px; min-width: 40px; min-height: 22px; padding: 2px;
+  color: transparent; font-size: 0;
+}
+switch:checked { background-color: @md_accent; }
+switch slider {
+  background-image: none; background-color: #FFFFFF; border: none;
+  border-radius: 9999px; min-width: 20px; min-height: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.30);
+}
+switch image { color: transparent; }
+check, radio {
+  background-image: none; background-color: @md_view;
+  border: 1px solid @md_switch_off; box-shadow: none; min-width: 16px; min-height: 16px;
+}
+check { border-radius: 5px; }
+radio { border-radius: 9999px; }
+check:checked, check:indeterminate, radio:checked, radio:indeterminate {
+  background-color: @md_accent; border-color: @md_accent; color: @md_accent_fg;
+}
+check:hover, radio:hover { border-color: @md_accent; }
+
+/* ---- sliders and progress ---- */
+scale trough, progressbar trough, levelbar trough {
+  background-image: none; background-color: @md_border; border: none; border-radius: 9999px;
+}
+scale highlight, progressbar progress, levelbar block.filled {
+  background-image: none; background-color: @md_accent; border: none; border-radius: 9999px;
+}
+scale slider {
+  background-image: none; background-color: #FFFFFF; border: 1px solid @md_border;
+  border-radius: 9999px; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+/* ---- tabs ---- */
+notebook > header { background-color: @md_bg; border-color: @md_border; }
+notebook > header tab { border-radius: 8px 8px 0 0; color: @md_fg_dim; }
+notebook > header tab:checked { color: @md_fg; box-shadow: inset 0 -2px @md_accent; }
+notebook > stack:not(:only-child) { background-color: @md_view; }
+
+/* ---- sidebars ---- */
+.sidebar, placessidebar, stacksidebar, .navigation-sidebar, placessidebar list, .sidebar .view {
+  background-color: @md_sidebar; border-color: @md_border;
+}
+placessidebar row { border-radius: 7px; margin: 1px 6px; }
+placessidebar row:selected { background-color: @md_accent_soft; color: @md_fg; }
+placessidebar row:selected image { color: @md_accent; }
+
+/* ---- menus, popovers, tooltips ---- */
+menu, .menu, .context-menu, .csd menu {
+  background-color: @md_card; border: 1px solid @md_border; border-radius: 10px; padding: 5px;
+}
+menu menuitem, .menu menuitem { border-radius: 6px; padding: 5px 10px; min-height: 18px; }
+menu menuitem:hover, .menu menuitem:hover { background-color: @md_accent; color: @md_accent_fg; }
+menu menuitem:disabled { color: alpha(@md_fg, 0.4); }
+menubar { background-color: transparent; box-shadow: none; }
+popover, popover.background {
+  background-color: @md_card; border: 1px solid @md_border; border-radius: 12px;
+  box-shadow: 0 6px 18px @md_shadow;
+}
+popover modelbutton:hover { background-color: @md_accent_soft; border-radius: 6px; }
+tooltip, tooltip.background { background-color: rgba(22,24,28,0.94); border-radius: 8px; border: none; }
+tooltip label { color: #F1F3F5; }
+
+/* ---- lists and scrollbars ---- */
+treeview.view header button { background-color: @md_view; border-color: @md_border; border-radius: 0; box-shadow: none; }
+scrollbar { background-color: transparent; border: none; }
+scrollbar slider {
+  background-color: alpha(@md_fg, 0.32); border: none; border-radius: 9999px;
+  min-width: 6px; min-height: 6px;
+}
+scrollbar slider:hover { background-color: alpha(@md_fg, 0.5); }
+scrollbar slider:active { background-color: @md_accent; }
+
+/* ---- info bars and other bits ---- */
+infobar.info > revealer > box { background-color: @md_accent_soft; }
+.osd, .app-notification { border-radius: 12px; }
+
+/* ---- window buttons in apps that draw their own title bar (like the xfwm4 ones) ---- */
+headerbar button.titlebutton, .titlebar button.titlebutton {
+  min-width: 13px; min-height: 13px; padding: 0; margin: 0 4px;
+  border: 1px solid rgba(0,0,0,0.12); border-radius: 4px; box-shadow: none;
+  background-image: none; color: transparent; -gtk-icon-shadow: none;
+}
+headerbar button.titlebutton image, .titlebar button.titlebutton image { -gtk-icon-transform: scale(0.75); }
+headerbar button.titlebutton.close, .titlebar button.titlebutton.close { background-color: #FF6B6B; }
+headerbar button.titlebutton.minimize, .titlebar button.titlebutton.minimize { background-color: #F5B83D; }
+headerbar button.titlebutton.maximize, .titlebar button.titlebutton.maximize { background-color: #12B886; }
+headerbar button.titlebutton:hover, .titlebar button.titlebutton:hover { color: rgba(0,0,0,0.55); }
+headerbar button.titlebutton:active, .titlebar button.titlebutton:active { background-image: image(rgba(0,0,0,0.15)); }
+headerbar:backdrop button.titlebutton, .titlebar:backdrop button.titlebutton { background-color: @md_switch_off; }
+
+/* checked buttons in linked groups (stack switchers, toolbars) */
+.linked > button:checked, stackswitcher > button:checked, .linked > button:checked:hover {
+  background-image: none; background-color: @md_button_active; color: @md_fg; box-shadow: none;
+}

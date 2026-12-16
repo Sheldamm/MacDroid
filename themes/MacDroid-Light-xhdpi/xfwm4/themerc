@@ -1,0 +1,18 @@
+# MacDroid window frame (drawn by theme/src/main.rs)
+button_offset=12
+button_spacing=0
+show_app_icon=false
+full_width_title=true
+title_alignment=center
+title_shadow_active=false
+title_shadow_inactive=false
+title_horizontal_offset=8
+active_text_color=#2E3238
+inactive_text_color=#9BA1A9
+active_text_shadow_color=#2E3238
+inactive_text_shadow_color=#9BA1A9
+shadow_delta_height=2
+shadow_delta_width=0
+shadow_delta_x=0
+shadow_delta_y=-5
+shadow_opacity=35

@@ -1,0 +1,14 @@
+[package]
+name = "macdroid-theme"
+version = "1.0.0"
+edition = "2021"
+description = "Draws the MacDroid window buttons and frames (xfwm4) and the MacDroid wallpapers"
+license = "MIT"
+publish = false
+
+[dependencies]
+cairo-rs = { version = "0.18", features = ["png"] }
+
+[profile.release]
+opt-level = 2
+strip = true

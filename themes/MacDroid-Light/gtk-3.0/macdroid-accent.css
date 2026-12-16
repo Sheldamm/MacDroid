@@ -1,0 +1,122 @@
+/* Adwaita's blue, in MacDroid teal: drawn by theme/src/main.rs from the stylesheet built into GTK. */
+* { -gtk-secondary-caret-color: #0c8e65; }
+.gtkstyle-fallback:selected { background-color: #0c8e65; }
+.rubberband, rubberband, .content-view rubberband, .content-view .rubberband, treeview.view rubberband, flowbox rubberband { border: 1px solid #0a7452; background-color: rgba(10, 116, 82, 0.2); }
+label selection { background-color: #0c8e65; }
+spinbutton:not(.vertical), entry { box-shadow: inset 0 0 0 1px rgba(12, 142, 101, 0); }
+spinbutton:focus:not(.vertical), entry:focus { box-shadow: inset 0 0 0 1px #0c8e65; border-color: #0c8e65; }
+spinbutton:not(.vertical) image:active, entry image:active { color: #0c8e65; }
+.osd spinbutton:focus:not(.vertical), .osd entry:focus { border-color: #0c8e65; box-shadow: inset 0 0 0 1px #0c8e65; }
+spinbutton:not(.vertical) progress, entry progress { border-color: #0c8e65; }
+.linked:not(.vertical) > spinbutton:focus:not(.vertical) + spinbutton:not(.vertical), .linked:not(.vertical) > spinbutton:focus:not(.vertical) + button, .linked:not(.vertical) > spinbutton:focus:not(.vertical) + combobox > box > button.combo, .linked:not(.vertical) > spinbutton:focus:not(.vertical) + entry, .linked:not(.vertical) > entry:focus + button, .linked:not(.vertical) > entry:focus + combobox > box > button.combo, .linked:not(.vertical) > entry:focus + spinbutton:not(.vertical), .linked:not(.vertical) > entry:focus + entry { border-left-color: #0c8e65; }
+.linked.vertical > spinbutton:not(.vertical) + spinbutton:focus:not(:only-child):not(.vertical), .linked.vertical > spinbutton:not(.vertical) + entry:focus:not(:only-child), .linked.vertical > entry + spinbutton:focus:not(:only-child):not(.vertical), .linked.vertical > entry + entry:focus:not(:only-child) { border-top-color: #0c8e65; }
+.linked.vertical > spinbutton:focus:not(:only-child):not(.vertical) + spinbutton:not(.vertical), .linked.vertical > spinbutton:focus:not(:only-child):not(.vertical) + entry, .linked.vertical > spinbutton:focus:not(:only-child):not(.vertical) + button, .linked.vertical > spinbutton:focus:not(:only-child):not(.vertical) + combobox > box > button.combo, .linked.vertical > entry:focus:not(:only-child) + spinbutton:not(.vertical), .linked.vertical > entry:focus:not(:only-child) + entry, .linked.vertical > entry:focus:not(:only-child) + button, .linked.vertical > entry:focus:not(:only-child) + combobox > box > button.combo { border-top-color: #0c8e65; }
+treeview entry.flat:focus, treeview entry:focus { border-color: #0c8e65; }
+.entry-tag { background-color: #0c8e65; }
+.entry-tag:hover { background-color: #13d798; }
+:backdrop .entry-tag { background-color: #0c8e65; }
+:not(:backdrop) .entry-tag.button:hover { border: 1px solid #0c8e65; }
+:not(:backdrop) .entry-tag.button:active { background-color: #0c8e65; }
+row:selected button { border-color: #096749; }
+button.suggested-action { border-color: #0a7452; border-bottom-color: #085a40; background-image: linear-gradient(to top, #0b845d 2px, #0c8e65); }
+button.suggested-action.flat { color: #0c8e65; }
+button.suggested-action:hover { border-color: #0a7452; border-bottom-color: #085a40; background-image: linear-gradient(to top, #0c8e65, #0d956a 1px); }
+button.suggested-action:active, button.suggested-action:checked { border-color: #0a7452; background-image: image(#096a4b); }
+button.suggested-action:backdrop, button.suggested-action.flat:backdrop { color: #befae7; border-color: #0c8e65; background-image: image(#0c8e65); }
+button.suggested-action:backdrop:active, button.suggested-action:backdrop:checked, button.suggested-action.flat:backdrop:active, button.suggested-action.flat:backdrop:checked { color: #bbf8e5; border-color: #0c8a62; background-image: image(#0c8a62); }
+button.suggested-action:backdrop:disabled:active, button.suggested-action:backdrop:disabled:checked, button.suggested-action.flat:backdrop:disabled:active, button.suggested-action.flat:backdrop:disabled:checked { color: #24ecac; border-color: #0c8a62; background-image: image(#0c8a62); }
+button.suggested-action.flat:backdrop, button.suggested-action.flat:disabled, button.suggested-action.flat:backdrop:disabled { color: rgba(12, 142, 101, 0.8); }
+button.suggested-action:disabled:active, button.suggested-action:disabled:checked { color: #78f3cc; border-color: #0a7452; background-image: image(#0c8a62); }
+.osd button.suggested-action { background-image: image(rgba(12, 142, 101, 0.5)); }
+.osd button.suggested-action:hover { background-image: image(rgba(12, 142, 101, 0.7)); }
+.osd button.suggested-action:active:backdrop, .osd button.suggested-action:active, .osd button.suggested-action:checked:backdrop, .osd button.suggested-action:checked { background-image: image(#0c8e65); }
+.osd button.suggested-action:backdrop { background-image: image(rgba(12, 142, 101, 0.5)); }
+stacksidebar row.needs-attention > label, .stack-switcher > button.needs-attention > label, .stack-switcher > button.needs-attention > image { background-image: -gtk-gradient(radial, center center, 0, center center, 0.5, to(#0c8e65), to(transparent)), -gtk-gradient(radial, center center, 0, center center, 0.5, to(rgba(255, 255, 255, 0.769231)), to(transparent)); }
+button:link > label, button:visited > label, button:link, button:visited, *:link { color: #0a7452; }
+button:link > label:visited, button:visited > label:visited, button:visited, *:link:visited { color: #085a40; }
+*:selected button:link > label:visited, *:selected button:visited > label:visited, *:selected button:visited, *:selected *:link:visited { color: #69c7a9; }
+button:link > label:hover, button:visited > label:hover, button:hover:link, button:hover:visited, *:link:hover { color: #0c8e65; }
+*:selected button:link > label:hover, *:selected button:visited > label:hover, *:selected button:hover:link, *:selected button:hover:visited, *:selected *:link:hover { color: #dffcf2; }
+button:link > label:active, button:visited > label:active, button:active:link, button:active:visited, *:link:active { color: #0a7452; }
+*:selected button:link > label:active, *:selected button:visited > label:active, *:selected button:active:link, *:selected button:active:visited, *:selected *:link:active { color: #b5f2df; }
+button:link > label:backdrop, button:visited > label:backdrop, button:backdrop:link, button:backdrop:visited, *:link:backdrop:backdrop:hover, *:link:backdrop:backdrop:hover:selected, *:link:backdrop { color: rgba(10, 116, 82, 0.9); }
+.selection-mode .titlebar:not(headerbar) .subtitle:link, .selection-mode.titlebar:not(headerbar) .subtitle:link, .selection-mode headerbar .subtitle:link, headerbar.selection-mode .subtitle:link, button:link > label:selected, button:visited > label:selected, button:selected:link, button:selected:visited, *:selected button:link > label, *:selected button:visited > label, *:selected button:link, *:selected button:visited, *:link:selected, *:selected *:link { color: #b5f2df; }
+.selection-mode .titlebar:not(headerbar), .selection-mode.titlebar:not(headerbar), .selection-mode headerbar, headerbar.selection-mode { border-color: #096749; background: #0c8e65 linear-gradient(to top, #0c8961, #0d956a); box-shadow: inset 0 1px rgba(59, 238, 181, 0.9); }
+.selection-mode .titlebar:backdrop:not(headerbar), .selection-mode.titlebar:backdrop:not(headerbar), .selection-mode headerbar:backdrop, headerbar.selection-mode:backdrop { background-color: #0c8e65; box-shadow: inset 0 1px rgba(91, 242, 194, 0.88); }
+.selection-mode .titlebar:not(headerbar) button, .selection-mode.titlebar:not(headerbar) button, .selection-mode headerbar button, headerbar.selection-mode button { border-color: #0a7452; border-bottom-color: #085a40; background-image: linear-gradient(to top, #0b845d 2px, #0c8e65); }
+.selection-mode .titlebar:not(headerbar) button:hover, .selection-mode.titlebar:not(headerbar) button:hover, .selection-mode headerbar button:hover, headerbar.selection-mode button:hover { border-color: #0a7452; border-bottom-color: #085a40; background-image: linear-gradient(to top, #0c8e65, #0d956a 1px); }
+.selection-mode .titlebar:not(headerbar) button:active, .selection-mode .titlebar:not(headerbar) button:checked, .selection-mode.titlebar:not(headerbar) button:active, .selection-mode.titlebar:not(headerbar) button:checked, .selection-mode headerbar button:active, .selection-mode headerbar button:checked, .selection-mode headerbar button.toggle:checked, .selection-mode headerbar button.toggle:active, headerbar.selection-mode button:active, headerbar.selection-mode button:checked, headerbar.selection-mode button.toggle:checked, headerbar.selection-mode button.toggle:active { border-color: #0a7452; background-image: image(#096a4b); }
+.selection-mode .titlebar:not(headerbar) button:backdrop, .selection-mode.titlebar:not(headerbar) button:backdrop, .selection-mode headerbar button:backdrop.flat, .selection-mode headerbar button:backdrop, headerbar.selection-mode button:backdrop.flat, headerbar.selection-mode button:backdrop { color: #befae7; border-color: #0c8e65; background-image: image(#0c8e65); border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button:backdrop:active, .selection-mode .titlebar:not(headerbar) button:backdrop:checked, .selection-mode.titlebar:not(headerbar) button:backdrop:active, .selection-mode.titlebar:not(headerbar) button:backdrop:checked, .selection-mode headerbar button:backdrop.flat:active, .selection-mode headerbar button:backdrop.flat:checked, .selection-mode headerbar button:backdrop:active, .selection-mode headerbar button:backdrop:checked, headerbar.selection-mode button:backdrop.flat:active, headerbar.selection-mode button:backdrop.flat:checked, headerbar.selection-mode button:backdrop:active, headerbar.selection-mode button:backdrop:checked { color: #bbf8e5; border-color: #0c8a62; background-image: image(#0c8a62); border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button:backdrop:disabled, .selection-mode.titlebar:not(headerbar) button:backdrop:disabled, .selection-mode headerbar button:backdrop.flat:disabled, .selection-mode headerbar button:backdrop:disabled, headerbar.selection-mode button:backdrop.flat:disabled, headerbar.selection-mode button:backdrop:disabled { color: #49efba; border-color: #10be87; background-image: image(#10be87); border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button:backdrop:disabled:active, .selection-mode .titlebar:not(headerbar) button:backdrop:disabled:checked, .selection-mode.titlebar:not(headerbar) button:backdrop:disabled:active, .selection-mode.titlebar:not(headerbar) button:backdrop:disabled:checked, .selection-mode headerbar button:backdrop:disabled:active, .selection-mode headerbar button:backdrop:disabled:checked, headerbar.selection-mode button:backdrop:disabled:active, headerbar.selection-mode button:backdrop:disabled:checked { color: #24ecac; border-color: #0c8a62; background-image: image(#0c8a62); border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button:disabled, .selection-mode.titlebar:not(headerbar) button:disabled, .selection-mode headerbar button:disabled, headerbar.selection-mode button:disabled { color: #73f4cb; border-color: #0a7452; background-image: image(#10be87); }
+.selection-mode .titlebar:not(headerbar) button:disabled:active, .selection-mode .titlebar:not(headerbar) button:disabled:checked, .selection-mode.titlebar:not(headerbar) button:disabled:active, .selection-mode.titlebar:not(headerbar) button:disabled:checked, .selection-mode headerbar button:disabled:active, .selection-mode headerbar button:disabled:checked, headerbar.selection-mode button:disabled:active, headerbar.selection-mode button:disabled:checked { color: #78f3cc; border-color: #0a7452; background-image: image(#0c8a62); }
+.selection-mode .titlebar:not(headerbar) button.suggested-action, .selection-mode.titlebar:not(headerbar) button.suggested-action, .selection-mode headerbar button.suggested-action, headerbar.selection-mode button.suggested-action { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button.suggested-action:hover, .selection-mode.titlebar:not(headerbar) button.suggested-action:hover, .selection-mode headerbar button.suggested-action:hover, headerbar.selection-mode button.suggested-action:hover { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button.suggested-action:active, .selection-mode.titlebar:not(headerbar) button.suggested-action:active, .selection-mode headerbar button.suggested-action:active, headerbar.selection-mode button.suggested-action:active { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button.suggested-action:disabled, .selection-mode.titlebar:not(headerbar) button.suggested-action:disabled, .selection-mode headerbar button.suggested-action:disabled, headerbar.selection-mode button.suggested-action:disabled { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button.suggested-action:backdrop, .selection-mode.titlebar:not(headerbar) button.suggested-action:backdrop, .selection-mode headerbar button.suggested-action:backdrop, headerbar.selection-mode button.suggested-action:backdrop { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) button.suggested-action:backdrop:disabled, .selection-mode.titlebar:not(headerbar) button.suggested-action:backdrop:disabled, .selection-mode headerbar button.suggested-action:backdrop:disabled, headerbar.selection-mode button.suggested-action:backdrop:disabled { border-color: #096749; }
+.selection-mode .titlebar:not(headerbar) .selection-menu, .selection-mode.titlebar:not(headerbar) .selection-menu, .selection-mode headerbar .selection-menu:backdrop, .selection-mode headerbar .selection-menu, headerbar.selection-mode .selection-menu:backdrop, headerbar.selection-mode .selection-menu { border-color: rgba(12, 142, 101, 0); background-color: rgba(12, 142, 101, 0); }
+window.devel headerbar.titlebar:not(.selection-mode) { background: #f6f5f4 cross-fade(10% -gtk-icontheme("system-run-symbolic"), image(transparent)) 90% 0/256px 256px no-repeat, linear-gradient(to right, transparent 65%, rgba(12, 142, 101, 0.2)), linear-gradient(to top, #d8d4d0, #dfdcd8 3px, #edebe9); }
+treeview.view:selected:backdrop, treeview.view:selected { border-left-color: #5bf2c2; }
+treeview.view:disabled:selected { color: #3beeb5; }
+treeview.view:disabled:selected:backdrop { color: #19e9a7; }
+treeview.view:drop(active) { border-color: #096749; }
+treeview.view.expander:selected { color: #9cf7da; }
+treeview.view.expander:selected:backdrop { color: #9bf3d7; }
+treeview.view.progressbar { background-color: #0c8e65; background-image: image(#0c8e65); }
+treeview.view.progressbar:selected:focus, treeview.view.progressbar:selected { color: #0c8e65; }
+treeview.view.progressbar:selected:focus:backdrop, treeview.view.progressbar:selected:backdrop { color: #0c8e65; }
+treeview.view button.dnd:active, treeview.view button.dnd:selected, treeview.view button.dnd:hover, treeview.view button.dnd, treeview.view header.button.dnd:active, treeview.view header.button.dnd:selected, treeview.view header.button.dnd:hover, treeview.view header.button.dnd { background-color: #0c8e65; }
+treeview.view acceleditor > label { background-color: #0c8e65; }
+menubar > menuitem:hover, .menubar > menuitem:hover { box-shadow: inset 0 -3px #0c8e65; color: #0a7452; }
+menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover { background-color: #0c8e65; }
+notebook > header.top > tabs > tab:checked { box-shadow: inset 0 -4px #0c8e65; }
+notebook > header.bottom > tabs > tab:checked { box-shadow: inset 0 4px #0c8e65; }
+notebook > header.left > tabs > tab:checked { box-shadow: inset -4px 0 #0c8e65; }
+notebook > header.right > tabs > tab:checked { box-shadow: inset 4px 0 #0c8e65; }
+scrollbar slider:hover:active { background-color: #0a7452; }
+scrollbar button:active, scrollbar button:checked { color: #0a7452; }
+switch:checked { border-color: #085a40; background-color: #0c8e65; text-shadow: 0 1px rgba(9, 103, 73, 0.5), 0 0 2px rgba(255, 255, 255, 0.6); }
+switch:backdrop:checked { border-color: #085a40; background-color: #0c8e65; }
+switch:checked > slider { border: 1px solid #085a40; }
+switch:backdrop:checked > slider { border-color: #085a40; }
+row:selected switch { border-color: #085a40; }
+row:selected switch:backdrop { border-color: #085a40; }
+row:selected switch > slider:checked, row:selected switch > slider { border-color: #085a40; }
+.view.content-view.check:not(list), iconview.content-view.check:not(list), .content-view:not(list) check { background-color: #0c8e65; }
+.view.content-view.check:hover:not(list), iconview.content-view.check:hover:not(list), .content-view:not(list) check:hover { background-color: #0c8e65; }
+.view.content-view.check:active:not(list), iconview.content-view.check:active:not(list), .content-view:not(list) check:active { background-color: #0c8e65; }
+.view.content-view.check:checked:not(list), iconview.content-view.check:checked:not(list), .content-view:not(list) check:checked { background-color: #0c8e65; }
+.view.content-view.check:checked:hover:not(list), iconview.content-view.check:checked:hover:not(list), .content-view:not(list) check:checked:hover { background-color: #0c8e65; }
+.view.content-view.check:checked:active:not(list), iconview.content-view.check:checked:active:not(list), .content-view:not(list) check:checked:active { background-color: #0c8e65; }
+check:checked, radio:checked { background-image: linear-gradient(to bottom, #0fb27e 20%, #0c8e65 90%); border-color: #0c8e65; }
+check:checked:hover, radio:checked:hover { background-image: linear-gradient(to bottom, #12ce92 10%, #0faa79 90%); }
+check:checked:backdrop, radio:checked:backdrop { background-image: image(#0c8e65); }
+check:indeterminate, radio:indeterminate { background-image: linear-gradient(to bottom, #0fb27e 20%, #0c8e65 90%); border-color: #0c8e65; }
+check:indeterminate:hover, radio:indeterminate:hover { background-image: linear-gradient(to bottom, #12ce92 10%, #0faa79 90%); }
+check:indeterminate:backdrop, radio:indeterminate:backdrop { background-image: image(#0c8e65); }
+row:selected check, row:selected radio { border-color: #085a40; }
+treeview.view check:selected:focus, treeview.view check:selected, treeview.view radio:selected:focus, treeview.view radio:selected { border-color: #096749; }
+row:selected progressbar trough, progressbar row:selected trough, row:selected scale fill, scale row:selected fill, row:selected scale trough, scale row:selected trough { border-color: #096749; }
+progressbar progress, scale highlight { border: 1px solid #096749; background-color: #0c8e65; }
+progressbar progress:backdrop, scale highlight:backdrop { border-color: #0c8e65; }
+row:selected progressbar progress, progressbar row:selected progress, row:selected scale highlight, scale row:selected highlight { border-color: #096749; }
+scale slider:active { border-color: #096749; }
+row:selected scale slider:disabled, row:selected scale slider { border-color: #096749; }
+levelbar trough { box-shadow: inset 0 0 0 1px rgba(12, 142, 101, 0); }
+levelbar block.high, levelbar block:not(.empty) { border-color: #085a40; background-color: #0c8e65; }
+levelbar block.high:backdrop, levelbar block:not(.empty):backdrop { border-color: #0c8e65; }
+row.activatable:selected.has-open-popup, row.activatable:selected:hover { background-color: #157b5b; }
+row.activatable:selected:backdrop { background-color: #0c8e65; }
+separator.sidebar.selection-mode, .selection-mode separator.sidebar { background-color: #085a40; }
+placessidebar row.sidebar-new-bookmark-row { color: #0c8e65; }
+paned > separator:selected { background-image: image(#0c8e65); }
+infobar.info *:link, infobar.question *:link, infobar.warning *:link, infobar.error *:link { color: #0a7452; }
+.view:selected:focus, .view:selected, .view text:selected:focus, textview text:selected:focus, .view text:selected, textview text:selected, .view text selection:focus, .view text selection, textview text selection:focus, textview text selection, iconview:selected:focus, iconview:selected, iconview text selection:focus, iconview text selection, flowbox flowboxchild:selected, entry selection, modelbutton.flat:selected, .menuitem.button.flat:selected, spinbutton:not(.vertical) selection, treeview.view:selected:focus, treeview.view:selected, row:selected, calendar:selected { background-color: #0c8e65; }
+label:disabled selection, label:disabled:selected, .selection-mode button.titlebutton:disabled, .view:disabled:selected, textview text:disabled:selected:focus, .view text:disabled:selected, textview text:disabled:selected, .view text selection:disabled, textview text selection:disabled:focus, textview text selection:disabled, iconview:disabled:selected:focus, iconview:disabled:selected, iconview text selection:disabled:focus, iconview text selection:disabled, flowbox flowboxchild:disabled:selected, entry selection:disabled, modelbutton.flat:disabled:selected, .menuitem.button.flat:disabled:selected, spinbutton:not(.vertical) selection:disabled, treeview.view:disabled:selected, row:disabled:selected, calendar:disabled:selected { color: #5bf2c2; }
+label:backdrop selection:disabled, label:backdrop:disabled:selected, .selection-mode button.titlebutton:backdrop:disabled, .view:backdrop:disabled:selected, .view text:backdrop:disabled:selected, textview text:backdrop:disabled:selected, .view text selection:backdrop:disabled, textview text selection:backdrop:disabled, iconview:backdrop:disabled:selected, iconview text selection:backdrop:disabled, flowbox flowboxchild:backdrop:disabled:selected, entry selection:backdrop:disabled, modelbutton.flat:backdrop:disabled:selected, .menuitem.button.flat:backdrop:disabled:selected, spinbutton:not(.vertical) selection:backdrop:disabled, row:backdrop:disabled:selected, calendar:backdrop:disabled:selected { color: #19e9a7; }
+button.emoji-section:checked { border-color: #0c8e65; }
+popover.emoji-picker .emoji :hover { background: #0c8e65; }

@@ -6,7 +6,8 @@
 #   ./install.sh --no-island     skip building Dynamic Island (keeps xfce4-notifyd)
 #   ./install.sh --no-rofi-patch skip the patched rofi (Apps/Spotlight corners may be black)
 #   ./install.sh --no-deps       do not apt-get install anything
-#   ./install.sh --no-themes     do not download WhiteSur themes, icons, cursors, wallpaper
+#   ./install.sh --theme=whitesur use the WhiteSur GTK theme and wallpaper instead of MacDroid's own
+#   ./install.sh --no-themes     do not download the WhiteSur icons and cursors (or the WhiteSur theme)
 #   ./install.sh --files-only    only copy config files (no apt, downloads, builds, session reload)
 #
 # Your current files are backed up first; ./uninstall.sh puts them back.
@@ -18,20 +19,29 @@ CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/macdroid"
 STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP="$DATA/macdroid/backup-$STAMP"
 
-DEPS=1 THEMES=1 ISLAND=1 ROFI=1 SESSION=1
+DEPS=1 THEMES=1 ISLAND=1 ROFI=1 SESSION=1 THEME=macdroid
 for a in "$@"; do
   case "$a" in
     --no-deps) DEPS=0 ;;
     --no-themes) THEMES=0 ;;
+    --theme=macdroid|--theme=whitesur) THEME=${a#--theme=} ;;
     --no-island) ISLAND=0 ;;
     --no-rofi-patch) ROFI=0 ;;
     --files-only) DEPS=0 THEMES=0 ISLAND=0 ROFI=0 SESSION=0 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
 
+# The look: MacDroid's own theme (themes/, drawn by theme/), or WhiteSur.
+if [ $THEME = macdroid ]; then
+  GTK_THEME=MacDroid-Light WALL_DIR=MacDroid WALL_FILE=macdroid-night.jpg
+else
+  GTK_THEME=WhiteSur-Light WALL_DIR=WhiteSur WALL_FILE=Monterey-light.jpg
+fi
+
 # Pinned upstream versions (WhiteSur by Vince Liuice, GPL-3.0; not stored in this repo).
+# MacDroid uses its icons and cursors; the WhiteSur GTK theme only with --theme=whitesur.
 GTK_REV=d5782652d412137e26fb8ff55b55a5572e4c6995
 ICON_TAG=2026-09-10
 CURSOR_REV=e190baf618ed95ee217d2fd45589bd309b37672b
@@ -89,15 +99,17 @@ fi
 # ---------------------------------------------------------------- 2. themes
 fetch() { curl -fsSL --retry 2 "$1" -o "$2"; }
 if [ $THEMES = 1 ]; then
-  say "Downloading WhiteSur GTK, xfwm4 and Plank themes"
   mkdir -p "$CACHE" "$HOME/.themes" "$DATA/plank/themes"
-  for v in Light Dark; do
-    fetch "$GH/WhiteSur-gtk-theme/$GTK_REV/release/WhiteSur-$v.tar.xz" "$CACHE/WhiteSur-$v.tar.xz"
-    rm -rf "$HOME/.themes/WhiteSur-$v"
-    tar -xJf "$CACHE/WhiteSur-$v.tar.xz" -C "$HOME/.themes"
-    mkdir -p "$DATA/plank/themes/WhiteSur-$v"
-    fetch "$GH/WhiteSur-gtk-theme/$GTK_REV/other/plank/theme-$v/dock.theme" "$DATA/plank/themes/WhiteSur-$v/dock.theme"
-  done
+  if [ $THEME = whitesur ]; then
+    say "Downloading WhiteSur GTK, xfwm4 and Plank themes"
+    for v in Light Dark; do
+      fetch "$GH/WhiteSur-gtk-theme/$GTK_REV/release/WhiteSur-$v.tar.xz" "$CACHE/WhiteSur-$v.tar.xz"
+      rm -rf "$HOME/.themes/WhiteSur-$v"
+      tar -xJf "$CACHE/WhiteSur-$v.tar.xz" -C "$HOME/.themes"
+      mkdir -p "$DATA/plank/themes/WhiteSur-$v"
+      fetch "$GH/WhiteSur-gtk-theme/$GTK_REV/other/plank/theme-$v/dock.theme" "$DATA/plank/themes/WhiteSur-$v/dock.theme"
+    done
+  fi
 
   say "Downloading WhiteSur icons ($ICON_TAG)"
   fetch "https://github.com/vinceliuice/WhiteSur-icon-theme/archive/refs/tags/$ICON_TAG.tar.gz" "$CACHE/icons.tar.gz"
@@ -112,9 +124,11 @@ if [ $THEMES = 1 ]; then
   rm -rf "$DATA/icons/WhiteSur-cursors"
   cp -r "$CACHE/cursors/dist" "$DATA/icons/WhiteSur-cursors"
 
-  say "Downloading the wallpaper"
-  mkdir -p "$DATA/backgrounds/WhiteSur"
-  fetch "$GH/WhiteSur-wallpapers/$WALL_REV/2k/Monterey-light.jpg" "$DATA/backgrounds/WhiteSur/Monterey-light.jpg"
+  if [ $THEME = whitesur ]; then
+    say "Downloading the WhiteSur wallpaper"
+    mkdir -p "$DATA/backgrounds/WhiteSur"
+    fetch "$GH/WhiteSur-wallpapers/$WALL_REV/2k/Monterey-light.jpg" "$DATA/backgrounds/WhiteSur/Monterey-light.jpg"
+  fi
 fi
 
 # ---------------------------------------------------------------- 3. Dynamic Island
@@ -171,6 +185,24 @@ find . -type f | sed 's|^\./||' | sort | while read -r rel; do
 done
 cd "$REPO"
 [ $ISLAND = 1 ] && [ -n "${ISLAND_BIN:-}" ] && put .local/bin/dynamic-island "$ISLAND_BIN" raw
+
+# MacDroid's own theme: GTK, window frames, dock style (light and dark, 1x and 2x) and wallpapers.
+# They are installed even with --theme=whitesur, so they can be picked later in the settings.
+cd "$REPO/themes"
+find . -type f | sed 's|^\./||' | sort | while read -r rel; do
+  case "$rel" in
+    wallpapers/*) put ".local/share/backgrounds/MacDroid/${rel#wallpapers/}" "$REPO/themes/$rel" raw ;;
+    */plank/dock.theme) put ".local/share/plank/themes/${rel%%/*}/dock.theme" "$REPO/themes/$rel" raw ;;
+    *) put ".themes/$rel" "$REPO/themes/$rel" raw ;;
+  esac
+done
+cd "$REPO"
+# --theme=whitesur: the settings that name the theme and wallpaper point to WhiteSur's
+if [ $THEME = whitesur ]; then
+  X="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
+  sed -i "s|MacDroid-Light|WhiteSur-Light|; s|/.local/share/backgrounds/MacDroid/macdroid-night.jpg|/.local/share/backgrounds/WhiteSur/Monterey-light.jpg|g" \
+    "$X/xsettings.xml" "$X/xfwm4.xml" "$X/xfce4-desktop.xml"
+fi
 # The settings window is part of the island now (dynamic-island --settings).
 rm -f "$HOME/.local/bin/dynamic-island-settings.py"
 
@@ -252,7 +284,7 @@ offset=0
 position='bottom'
 pressure-reveal=false
 show-dock-item=false
-theme='WhiteSur-Light'
+theme='$GTK_THEME'
 zoom-enabled=true
 zoom-percent=135
 EOF
@@ -279,9 +311,9 @@ fi
 # ---------------------------------------------------------------- 10. restart
 if [ $RUNNING = 1 ]; then
   say "Reloading the desktop"
-  xfconf-query -c xsettings -p /Net/ThemeName -s WhiteSur-Light
-  xfconf-query -c xfwm4 -p /general/theme -s WhiteSur-Light
-  WALL="$DATA/backgrounds/WhiteSur/Monterey-light.jpg"
+  xfconf-query -c xsettings -p /Net/ThemeName -s $GTK_THEME
+  xfconf-query -c xfwm4 -p /general/theme -s $GTK_THEME
+  WALL="$DATA/backgrounds/$WALL_DIR/$WALL_FILE"
   if [ -f "$WALL" ]; then
     xfconf-query -c xfce4-desktop -l | grep '/last-image$' | while read -r p; do
       xfconf-query -c xfce4-desktop -p "$p" -s "$WALL"

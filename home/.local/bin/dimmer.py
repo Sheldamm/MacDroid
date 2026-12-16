@@ -34,11 +34,17 @@ def read_conf():
 
 
 def apply_appearance(dark):
-    T, I = ('WhiteSur-Dark', 'WhiteSur') if dark else ('WhiteSur-Light', 'WhiteSur-light')
-    cur = subprocess.run(['xfconf-query', '-c', 'xsettings', '-p', '/Net/ThemeName'],
-                         capture_output=True, text=True).stdout.strip()
+    q = lambda ch, prop: subprocess.run(['xfconf-query', '-c', ch, '-p', prop],
+                                        capture_output=True, text=True).stdout.strip()
+    cur = q('xsettings', '/Net/ThemeName')
+    # MacDroid's own theme or WhiteSur, whichever is in use
+    family = 'MacDroid' if cur.startswith('MacDroid') else 'WhiteSur'
+    T = family + ('-Dark' if dark else '-Light')
+    I = 'WhiteSur' if dark else 'WhiteSur-light'
     if cur == T: return
-    for ch, prop, val in [('xsettings', '/Net/ThemeName', T), ('xfwm4', '/general/theme', T),
+    # keep the 2x window frame on HiDPI screens
+    W = T + ('-xhdpi' if q('xfwm4', '/general/theme').endswith('-xhdpi') else '')
+    for ch, prop, val in [('xsettings', '/Net/ThemeName', T), ('xfwm4', '/general/theme', W),
                           ('xsettings', '/Net/IconThemeName', I)]:
         subprocess.run(['xfconf-query', '-c', ch, '-p', prop, '-s', val])
     subprocess.run(['gsettings', 'set', 'net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/',

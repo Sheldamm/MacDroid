@@ -10,7 +10,7 @@
         <property name="color-style" type="empty"/>
         <property name="image-path" type="empty"/>
         <property name="image-show" type="empty"/>
-        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/MacDroid/macdroid-night.jpg"/>
         <property name="last-single-image" type="empty"/>
       </property>
       <property name="monitor1" type="empty">
@@ -20,18 +20,18 @@
         <property name="color-style" type="empty"/>
         <property name="image-path" type="empty"/>
         <property name="image-show" type="empty"/>
-        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+        <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/MacDroid/macdroid-night.jpg"/>
         <property name="last-single-image" type="empty"/>
       </property>
       <property name="monitorVNC-0" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/MacDroid/macdroid-night.jpg"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitorbuiltin" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/WhiteSur/Monterey-light.jpg"/>
+          <property name="last-image" type="string" value="@HOME@/.local/share/backgrounds/MacDroid/macdroid-night.jpg"/>
         </property>
       </property>
     </property>
