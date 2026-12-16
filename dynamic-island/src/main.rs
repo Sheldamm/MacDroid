@@ -921,6 +921,45 @@ pub(crate) fn timer_changed_or_redraw(st: &S, win: &gtk::Window, timer_tab: bool
     redraw(win);
 }
 
+/// A running focus session is kept in a small file, so that a restart (an
+/// update, or Shell Bot on its own handing over to the island) carries on
+/// with it: "end set" in seconds (end as Unix time).
+fn focus_file() -> String {
+    format!("{}/shellbot-focus", run_dir())
+}
+
+fn unix_now() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
+fn save_focus(st: &S) {
+    let s = st.borrow();
+    if s.clock.focus && s.clock.running() {
+        let _ = std::fs::write(focus_file(), format!("{} {}", unix_now() + s.clock.remaining(), s.clock.set));
+    } else {
+        let _ = std::fs::remove_file(focus_file());
+    }
+}
+
+/// After a restart: carry on with a focus session that is still running.
+fn restore_focus(st: &S, win: &gtk::Window) {
+    let text = read_trim(&focus_file());
+    let mut it = text.split_whitespace().map(|v| v.parse::<f64>().unwrap_or(0.0));
+    let (end, set) = (it.next().unwrap_or(0.0), it.next().unwrap_or(0.0));
+    let left = end - unix_now();
+    if left < 5.0 || set < left {
+        let _ = std::fs::remove_file(focus_file());
+        return;
+    }
+    {
+        let mut s = st.borrow_mut();
+        s.clock.stopwatch = false;
+        s.clock.focus = true;
+        s.clock.resume(set as u64, set - left);
+    }
+    timer_changed(st, win);
+}
+
 /// Called after every timer change: plan the alarm, keep the digits moving.
 pub(crate) fn timer_changed(st: &S, win: &gtk::Window) {
     let plan = {
@@ -944,6 +983,7 @@ pub(crate) fn timer_changed(st: &S, win: &gtk::Window) {
         let s = st.borrow();
         (s.clock.focus && s.clock.running(), !s.clock.live())
     };
+    save_focus(st);
     if focus_on {
         robot::trip_leave(st);
     } else if idle {
@@ -977,6 +1017,7 @@ fn timer_done(st: &S, win: &gtk::Window) {
 
 /// The end of a focus session: the robot is proud, and says what waited.
 fn focus_done(st: &S, win: &gtk::Window, held: u32) {
+    let _ = std::fs::remove_file(focus_file());
     buddy::count("focus", 1);
     robot::trip_home(st, true);
     let sound = "/usr/share/sounds/freedesktop/stereo/complete.oga";
@@ -2319,6 +2360,11 @@ fn main() {
     }
     robot::setup_dock(&st);
     robot::first_tour(&st);
+    {
+        // a focus session from before a restart: once the walker stands on the screen
+        let (st2, w2) = (st.clone(), win.clone());
+        glib::timeout_add_local_once(Duration::from_secs(2), move || restore_focus(&st2, &w2));
+    }
     set_target(&st, &win);
     gtk::main();
 }

@@ -55,6 +55,13 @@ impl Clock {
             self.gen += 1;
         }
     }
+    /// Carry on a run that started earlier (in a process before this one).
+    pub fn resume(&mut self, set: u64, done: f64) {
+        self.set = set;
+        self.before = done;
+        self.run_from = Some(Instant::now());
+        self.gen += 1;
+    }
     pub fn reset(&mut self) {
         self.run_from = None;
         self.before = 0.0;
