@@ -56,7 +56,7 @@ DEPS=$(sed -n '/^Build-Depends:/,/^[A-Z]/p' debian/control | sed '1s/^Build-Depe
   | tr ',' '\n' | sed 's/([^)]*)//g;s/\[[^]]*\]//g;s/<[^>]*>//g;s/|.*//' | tr -d ' \t' | grep -v '^$' \
   | sed 's/^debhelper-compat$/debhelper/')
 # shellcheck disable=SC2086
-$SUDO apt-get install -y --no-install-recommends dpkg-dev fakeroot $DEPS
+$SUDO apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot $DEPS
 
 echo "==> Building (a few minutes)"
 dpkg-buildpackage -b -us -uc >"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log"; exit 1; }
