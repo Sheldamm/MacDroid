@@ -366,7 +366,7 @@ if [ $RUNNING = 1 ]; then
 fi
 
 if grep -q -- '--kernel-release="Linux ' /.tiny.yaml 2>/dev/null; then
-  warn "Chrome, Chromium and Brave crash in this Tiny Container (\"Error code: 5\"). Fix: sh $REPO/fix-browsers.sh"
+  warn "In this Tiny Container, Chrome/Chromium/Brave crash and libc6 cannot be upgraded (uname -r is too long). Fix: sh $REPO/fix-uname.sh"
 fi
 say "Done. Backup of your previous files: $BACKUP"
 echo "    To undo: $REPO/uninstall.sh"
