@@ -8,7 +8,9 @@ A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. Y
 ![Debian 13 XFCE](https://img.shields.io/badge/Debian%2013-XFCE-A81D33?logo=debian&logoColor=white)
 ![Tested on arm64 PRoot](https://img.shields.io/badge/tested%20on-arm64%20PRoot-3DDC84?logo=android&logoColor=white)
 
-![MacDroid desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
+![MacDroid on Debian 13 XFCE: a message arrives in the Dynamic Island, Shell Bot hops and says it in a speech bubble, then gets picked up and dropped back on the dock](screenshots/shell-bot-demo.gif)
+
+<sub>A message arrives: the Dynamic Island shows it, and Shell Bot hops and reads it out in a bubble. Drag Shell Bot anywhere and it falls back down.</sub>
 
 ## Why MacDroid
 
@@ -17,7 +19,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 - **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
 - **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
 - **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
-- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar. A little robot lives in it, and a second one walks along the bottom of the screen.
+- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar. **Shell Bot**, a little robot, lives in it and walks along the bottom of the screen.
 - **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
 - **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
 - **Pinned theme versions.** WhiteSur theme, icons, cursors and wallpaper are fetched at fixed versions, so every install gets the same look.
@@ -25,7 +27,55 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 
 **[Install it in three commands →](#install)**
 
+## Meet Shell Bot
+
+<img src="screenshots/shell-bot-closeup.gif" alt="Shell Bot on the dock: it hops, says a message in a speech bubble, is dragged up and dropped, and lands again" width="480" align="right">
+
+Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and walks along the bottom of your screen.
+
+- **Walks and hops.** It strolls along the floor and jumps up onto the dock and back down.
+- **Talks.** Notifications and reminders come out of it in a speech bubble.
+- **Picks up and drops.** Drag it anywhere. Let go and it falls down; from high up it lands dizzy.
+- **Reacts.** It looks at your pointer, waves when you come close, dances to music, sweats when the CPU is hot and falls asleep at night.
+- **Says hello.** "Good morning!" the first time you are back in the morning, "Welcome back!" after a break.
+- **Knows the weather.** It holds an umbrella when it rains.
+- **Looks after you.** Water and eye-break reminders, and a 25-minute Focus mode.
+- **Light.** About 1% of one CPU core on a phone, written in Rust.
+
+<br clear="right">
+
+**Twelve faces in the island**
+
+![Shell Bot's faces in the Dynamic Island: happy, surprised, giggle, dizzy, shy, proud, sleep, music, hot, yawn, focus and charged](screenshots/shell-bot-expressions.png)
+
+**At the bottom of the screen:** an umbrella in the rain, dancing to music, asleep
+
+![Shell Bot holding a red umbrella, dancing with happy eyes, and asleep with z's](screenshots/shell-bot-poses.png)
+
+Try any face from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy`.
+
+## The Dynamic Island
+
+| A notification | Over a tiled or maximized window it becomes a notch |
+|---|---|
+| ![A notification in the Dynamic Island: a message from Mia](screenshots/island-notification.png) | ![The island as a notch at the top edge next to a window tiled to the left](screenshots/island-notch.png) |
+
+![The Dynamic Island dashboard: clock and weather, calendar, media, quick toggles and CPU, memory and disk rings](screenshots/island-dashboard.png)
+
+<img src="screenshots/island-settings.png" alt="Dynamic Island Settings window with the Shell Bot section" width="420" align="right">
+
+- **Notifications, media, timers and banners** for copy, screenshot and Wi-Fi.
+- **A notch.** Over a maximized or tiled window it moves up into the menu bar, so it never covers your tabs.
+- **Steps aside for full screen** videos and apps.
+- **Dashboard** (Ctrl+Alt+I): clock and weather, calendar, music, quick toggles, system monitor, clipboard Shelf, calculator, notes, alerts, health and wallpapers.
+- **Settings window** for everything, including Shell Bot.
+- Follows screen size changes, for example when you rotate the tablet.
+
+<br clear="right">
+
 ## What you get
+
+![MacDroid desktop: menu bar, Dynamic Island, desktop icons and the dock on Debian 13 XFCE](screenshots/desktop.png)
 
 ![Menu bar](screenshots/menubar.png)
 ![Dock](screenshots/dock.png)
@@ -46,13 +96,9 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
   - banners for copy, screenshot and Wi-Fi;
   - notifications (it replaces xfce4-notifyd);
   - a timer and stopwatch;
-  - a little robot with glowing eyes that blinks, follows the pointer, nods to music and reacts to what happens.
+  - [Shell Bot](#meet-shell-bot), a little robot with glowing eyes that blinks, follows the pointer, nods to music and reacts to what happens.
 
-  A second robot walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. It also has a dashboard with music, clipboard Shelf, calculator, notes and wallpapers. See [dynamic-island/README.md](dynamic-island/README.md).
-
-  | Notch over a tiled window | The walking robot says a notification |
-  |---|---|
-  | ![The island as a notch at the top edge next to a window tiled to the left](screenshots/island-notch.png) | ![The small robot at the bottom of the screen with a speech bubble](screenshots/walking-robot.png) |
+  Shell Bot also walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. See [The Dynamic Island](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
 - **Quick Look** in Thunar (Ctrl+Y).
 - **Screenshots** in the same style as macOS shortcuts.
 - **Window buttons** on the left.

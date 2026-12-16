@@ -246,8 +246,8 @@ pub fn run() {
     p.switch("Hide when idle", "Only appear when something happens", b("hide_when_idle", false), |on| set("hide_when_idle", on.into()));
     p.switch("Expand media on hover", "Otherwise click the pill to expand", b("expand_on_hover", true), |on| set("expand_on_hover", on.into()));
 
-    p.section("Robot");
-    p.switch("Robot", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
+    p.section("Shell Bot");
+    p.switch("Shell Bot in the island", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
     let colors: Vec<_> = COLORS.iter().map(|c| (serde_json::json!(c), format!("{}{}", c[..1].to_uppercase(), &c[1..]))).collect();
     p.choice("Eye color", "The color of its eyes", colors, &s("eye_color", "white"), |v| set("eye_color", v));
     p.choice("Wears", "Something to put on", opts_str(&[("none", "Nothing"), ("glasses", "Glasses"), ("hat", "A hat"), ("headphones", "Headphones")]), &s("accessory", "none"), |v| set("accessory", v));
@@ -256,8 +256,8 @@ pub fn run() {
         ("robot_sleep", "Sleepy at night", "Drowsy after 22:00 and asleep when nobody is around (move the mouse to wake it)", true),
         ("robot_music", "Nods along to music", "Shows in the pill while music plays", true),
         ("robot_reacts", "Reacts to things", "Startled by notifications, happy about copies and screenshots", true),
-        ("dock_robot", "Walks along the bottom", "A second robot walks along the screen's bottom and hops over the dock. Drag it anywhere; right-click it to hide", true),
-        ("robot_talks", "Talks in bubbles", "The walking robot says notifications and reminders in a speech bubble", true),
+        ("dock_robot", "Walks along the bottom", "Shell Bot also walks along the screen's bottom and hops over the dock. Drag it anywhere; right-click it to hide", true),
+        ("robot_talks", "Talks in bubbles", "Shell Bot says notifications and reminders in a speech bubble", true),
     ] {
         p.switch(title, sub, b(key, d), move |on| set(key, on.into()));
     }
@@ -281,15 +281,15 @@ pub fn run() {
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         both.pack_start(&combo, false, false, 0);
         both.pack_start(&show, false, false, 0);
-        p.frame("Try an expression", "The robot in the island (and the walking one) shows it", &both);
+        p.frame("Try an expression", "Shell Bot shows it, in the island and at the bottom", &both);
     }
 
     p.section("Health");
-    p.switch("Water reminders", "The robot gets thirsty: click the reminder when you drink", b("water_on", true), |on| set("water_on", on.into()));
+    p.switch("Water reminders", "Shell Bot gets thirsty: click the reminder when you drink", b("water_on", true), |on| set("water_on", on.into()));
     p.choice("Remind me to drink every", "Between 08:00 and 22:00, until the goal is reached", minutes(&[30, 45, 60, 90, 120], false), &n("water_every", 60), |v| set("water_every", v));
     let goals: Vec<_> = (4..=12).map(|g| (serde_json::json!(g), g.to_string())).collect();
     p.choice("Glasses a day", "Your daily goal", goals, &n("water_goal", 8), |v| set("water_goal", v));
-    p.choice("Eye break every", "The robot shows a 20-second eye workout", minutes(&[20, 30, 45, 60], true), &n("eye_break", 30), |v| set("eye_break", v));
+    p.choice("Eye break every", "Shell Bot shows a 20-second eye workout", minutes(&[20, 30, 45, 60], true), &n("eye_break", 30), |v| set("eye_break", v));
     p.choice("Focus session", "Timer tab › Focus: notifications wait until it ends", minutes(&[15, 25, 45, 50], false), &n("focus_minutes", 25), |v| set("focus_minutes", v));
     p.switch("Reminder sound", "A soft chime with each reminder", b("reminder_sound", true), |on| set("reminder_sound", on.into()));
 

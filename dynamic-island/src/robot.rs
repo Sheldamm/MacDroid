@@ -1169,7 +1169,7 @@ fn plank_span() -> Option<(f64, f64, f64)> {
 
 pub fn setup_dock(st: &S) {
     let w = gtk::Window::new(gtk::WindowType::Toplevel);
-    w.set_title("Robot");
+    w.set_title("Shell Bot");
     // a dock window: the window manager keeps normal windows out of the dock's
     // strip at the bottom and would push a normal window up out of it (the
     // robot floated); a dock window may stand there. Below other windows: it
@@ -1255,7 +1255,7 @@ pub fn setup_dock(st: &S) {
             }
             if ev.button() == 3 {
                 let menu = gtk::Menu::new();
-                let hide = gtk::MenuItem::with_label("Hide the walking robot");
+                let hide = gtk::MenuItem::with_label("Hide Shell Bot");
                 hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
                 menu.append(&hide);
                 menu.show_all();

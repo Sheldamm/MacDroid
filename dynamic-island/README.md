@@ -20,15 +20,15 @@ A small black capsule (iPhone proportions) floats just below the menu bar, at th
 | Drop | drag files onto the island: they go on the Shelf and are copied to the clipboard |
 | Drag out | drag a Shelf file, or a screenshot/file banner, out of the island into any app |
 | Notch | over a maximized or tiled window the island moves up into the menu bar and hangs from the top edge, so it covers no tabs; it floats again when the window goes |
-| Full screen | while a video, a game or any app fills the screen, the island and the walking robot step out of the way; notifications still show |
+| Full screen | while a video, a game or any app fills the screen, the island and Shell Bot step out of the way; notifications still show |
 | Focus | Timer › Focus: a Pomodoro session; notifications wait in Alerts until it ends |
 
 Sizes change with a light spring animation. Only the island takes mouse clicks, so
 the rest of the screen stays usable.
 
-## The robot
+## Shell Bot, the robot
 
-A small robot lives in the idle pill: two glowing rounded-square eyes (in the
+Shell Bot, a small robot, lives in the idle pill: two glowing rounded-square eyes (in the
 style of desk robots). It blinks, glances around, follows the pointer, yawns and
 stretches, gets sleepy at night and falls asleep when nobody is around (move the
 mouse to wake it). It nods along to music, sweats when the machine is hot or very
@@ -36,7 +36,7 @@ busy, is startled by notifications and happy about copies and screenshots.
 Right-click it to poke it. Eye colour and something to wear (glasses, a hat,
 headphones) are in the settings and on the dashboard's Health tab.
 
-A second robot walks along the bottom of the screen. At the dock it hops up, walks
+Shell Bot also walks along the bottom of the screen. At the dock it hops up, walks
 along the top and hops down at the other end (not while a maximized window hides
 the dock). It waves when the pointer comes close, dances while music plays, and
 says notifications and reminders in a speech bubble. Drag it anywhere and let
@@ -45,11 +45,11 @@ When the dashboard has seen rain in the weather, it walks with an umbrella (it u
 the weather the dashboard already fetched: nothing extra goes out). It says good
 morning the first time you are back in the morning, and shows z's while it sleeps.
 
-Health: the robot gets thirsty and reminds you to drink (click the reminder to
+Health: Shell Bot gets thirsty and reminds you to drink (click the reminder to
 log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
 60 minutes.
 
-Try an expression in the settings window (Robot › Try an expression), or with
+Try an expression in the settings window (Shell Bot › Try an expression), or with
 `dynamic-island --robot happy` (also blink, glance, look,
 yawn, stretch, surprised, giggle, dizzy, shy, proud, wakeup, sleepy, sleep, hot,
 tired, focus, music, water, eyebreak, rain).
