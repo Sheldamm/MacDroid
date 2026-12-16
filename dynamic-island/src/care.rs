@@ -277,12 +277,20 @@ pub fn health_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64,
     health_cards(s, cr, cx, cy, cw, ch, a);
 }
 
-/// Its shelf: what it brought back from its trips, and your time together.
 fn shelf(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, ch: f64, a: f64) {
+    shelf_view(s, cr, cx, cy, w1, ch, a, true);
+}
+
+/// Its shelf: what it brought back from its trips, and your time together
+/// (with a Back button in the dashboard).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn shelf_view(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, ch: f64, a: f64, back: bool) {
     text(cr, &format!("{}'s shelf", s.cfg.bot_name), cx + 16.0, cy + 14.0, w1 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
     let found = buddy::found();
     let total = buddy::TREASURES.len();
-    chip(cr, &mut s.hits, "robot:shelf".into(), "Back", cx + w1 - 14.0 - 54.0, cy + 12.0, 54.0, false, WHITE, a);
+    if back {
+        chip(cr, &mut s.hits, "robot:shelf".into(), "Back", cx + w1 - 14.0 - 54.0, cy + 12.0, 54.0, false, WHITE, a);
+    }
     // a grid of six by four: found things, and dim slots for the rest
     let (cols, cell) = (6usize, (w1 - 28.0) / 6.0);
     let gy = cy + 40.0;

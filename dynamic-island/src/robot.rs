@@ -1401,10 +1401,13 @@ pub fn setup_dock(st: &S) {
                 return Propagation::Stop;
             }
             if ev.button() == 3 {
-                let menu = gtk::Menu::new();
-                let hide = gtk::MenuItem::with_label(&format!("Hide {}", st2.borrow().cfg.bot_name));
-                hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
-                menu.append(&hide);
+                let menu = if crate::buddy_mode() { buddy_menu(&st2, &win) } else {
+                    let menu = gtk::Menu::new();
+                    let hide = gtk::MenuItem::with_label(&format!("Hide {}", st2.borrow().cfg.bot_name));
+                    hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
+                    menu.append(&hide);
+                    menu
+                };
                 menu.show_all();
                 menu.popup_at_pointer(Some(ev));
             } else {
@@ -1480,7 +1483,7 @@ pub fn dock_place(st: &S) {
     perch_check(st);
     let want = {
         let s = st.borrow();
-        s.cfg.robot && s.cfg.dock_robot && !cover::fullscreen()
+        (crate::buddy_mode() || s.cfg.robot && s.cfg.dock_robot) && !cover::fullscreen()
     };
     let span = if want { plank_span() } else { None };
     let shown_now = DOCK.with(|d| {
@@ -2905,4 +2908,81 @@ fn climb_now(st: &S) -> bool {
 fn landing(l: &cover::Ledge, x: f64) -> f64 {
     let (a, b) = (l.x0 + 70.0, l.x1 - 30.0);
     if a < b { x.clamp(a, b) } else { (l.x0 + l.x1) / 2.0 }
+}
+
+// ------------------------------------------------------------------ Shell Bot on its own
+/// Its right-click menu when it runs on its own (there is no island or dashboard).
+fn buddy_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
+    let menu = gtk::Menu::new();
+    let (focusing, minutes, name) = {
+        let s = st.borrow();
+        (s.clock.focus && s.clock.running(), s.cfg.focus_minutes, s.cfg.bot_name.clone())
+    };
+    let focus = gtk::MenuItem::with_label(&if focusing {
+        let left = (st.borrow().clock.remaining() / 60.0).ceil() as u32;
+        format!("End focus ({left} min left)")
+    } else {
+        format!("Focus for {minutes} minutes")
+    });
+    {
+        let (st2, w2) = (st.clone(), win.clone());
+        focus.connect_activate(move |_| {
+            {
+                let mut s = st2.borrow_mut();
+                if focusing {
+                    s.clock.reset();
+                    s.clock.focus = false;
+                } else {
+                    s.clock.reset();
+                    s.clock.stopwatch = false;
+                    s.clock.focus = true;
+                    s.clock.set = s.cfg.focus_minutes as u64 * 60;
+                    s.clock.start();
+                }
+            }
+            crate::timer_changed(&st2, &w2);
+        });
+    }
+    menu.append(&focus);
+    let shelf = gtk::MenuItem::with_label(&format!("{name}'s shelf"));
+    {
+        let st2 = st.clone();
+        shelf.connect_activate(move |_| shelf_window(&st2));
+    }
+    menu.append(&shelf);
+    menu.append(&gtk::SeparatorMenuItem::new());
+    let settings = gtk::MenuItem::with_label("Settings");
+    settings.connect_activate(|_| {
+        if let Ok(me) = std::env::current_exe() {
+            let _ = std::process::Command::new(me).arg("--settings").spawn();
+        }
+    });
+    menu.append(&settings);
+    let quit = gtk::MenuItem::with_label(&format!("Quit {name}"));
+    quit.connect_activate(|_| gtk::main_quit());
+    menu.append(&quit);
+    menu
+}
+
+/// Its shelf in a small window of its own: what it found, and your time together.
+fn shelf_window(st: &S) {
+    let w = gtk::Window::new(gtk::WindowType::Toplevel);
+    w.set_title(&format!("{}'s shelf", st.borrow().cfg.bot_name));
+    w.set_resizable(false);
+    let (cw, ch) = (236.0, 292.0);
+    let area = gtk::DrawingArea::new();
+    area.set_size_request(cw as i32, ch as i32);
+    {
+        let st2 = st.clone();
+        area.connect_draw(move |_, cr| {
+            cr.set_source_rgb(0.11, 0.11, 0.12);
+            let _ = cr.paint();
+            let mut s = st2.borrow_mut();
+            crate::care::shelf_view(&mut s, cr, 0.0, 0.0, cw, ch, 1.0, false);
+            s.hits.retain(|h| h.0 != "robot:shelf");
+            Propagation::Stop
+        });
+    }
+    w.add(&area);
+    w.show_all();
 }

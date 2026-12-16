@@ -32,6 +32,14 @@
 
 Shell Bot 是 MacDroid 的小机器人。它住在灵动岛里，也会在屏幕底部散步。
 
+**只想要 Shell Bot？** 它也可以单独运行在任何使用 X11 的 Linux 桌面上（XFCE、Xorg 下的 GNOME、KDE Plasma X11、Cinnamon、MATE）。一条命令，不需要 sudo，所有文件都在你的主目录里：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
+```
+
+右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。
+
 - **走路和跳跃。** 在地面上溜达，跳上 Dock 再跳下来。
 - **爬上你的窗口。** 时不时飞到窗口的标题栏上走一走，有时还在上面睡着。移动窗口它会跟着走；关闭窗口它就掉下来。
 - **喜欢被摸头。** 用鼠标在它头上来回蹭：会冒出小爱心，它会开心地脸红。

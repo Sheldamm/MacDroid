@@ -1028,6 +1028,63 @@ fn setup_watchers(st: &S, win: &gtk::Window) {
         }
         ControlFlow::Continue
     });
+    // the desktop's own events: not for Shell Bot on its own (it visits other desktops)
+    if !buddy_mode() {
+        system_watchers(st, win);
+    }
+
+    // settings: reload live
+    let (st2, w2) = (st.clone(), win.clone());
+    watch_file(st, &conf_path(), false, move |_, _| {
+        let (st3, w3) = (st2.clone(), w2.clone());
+        glib::timeout_add_local_once(Duration::from_millis(120), move || {
+            st3.borrow_mut().cfg = Cfg::load();
+            set_target(&st3, &w3);
+            robot::dock_place(&st3);
+            redraw(&w3);
+        });
+    });
+
+    // media players
+    if let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) {
+        for (iface, sig, path) in [
+            ("org.freedesktop.DBus.Properties", "PropertiesChanged", Some(MPRIS_PATH)),
+            (PLAYER, "Seeked", Some(MPRIS_PATH)),
+            ("org.freedesktop.DBus", "NameOwnerChanged", Some("/org/freedesktop/DBus")),
+        ] {
+            let (st2, w2) = (st.clone(), win.clone());
+            #[allow(deprecated)]
+            bus.signal_subscribe(None, Some(iface), Some(sig), path, None, gio::DBusSignalFlags::NONE,
+                                 move |_, _, _, _, sig, params| {
+                                     if sig == "NameOwnerChanged"
+                                         && !(params.n_children() > 0 && params.child_value(0).str().map_or(false, |n| n.starts_with("org.mpris.MediaPlayer2.")))
+                                     {
+                                         return;
+                                     }
+                                     media_refresh(&st2, &w2)
+                                 });
+        }
+        {
+            let mut s = st.borrow_mut();
+            s.bus = Some(bus.clone());
+            s.media_tx = Some(media_worker());
+        }
+        if !buddy_mode() {
+            let owner = notify::serve(&bus);
+            st.borrow_mut().notify_owner = owner;
+            notify::watch_focus(&bus);
+        }
+        let (st2, w2) = (st.clone(), win.clone());
+        glib::timeout_add_seconds_local(3, move || {
+            media_refresh(&st2, &w2);
+            ControlFlow::Continue
+        });
+        media_refresh(st, win);
+    }
+}
+
+/// Clipboard, screenshots, Wi-Fi, display and volume: banners in the island.
+fn system_watchers(st: &S, win: &gtk::Window) {
     // clipboard
     let started = Instant::now();
     let cb = gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD);
@@ -1150,52 +1207,6 @@ fn setup_watchers(st: &S, win: &gtk::Window) {
         }
     });
 
-    // settings: reload live
-    let (st2, w2) = (st.clone(), win.clone());
-    watch_file(st, &conf_path(), false, move |_, _| {
-        let (st3, w3) = (st2.clone(), w2.clone());
-        glib::timeout_add_local_once(Duration::from_millis(120), move || {
-            st3.borrow_mut().cfg = Cfg::load();
-            set_target(&st3, &w3);
-            robot::dock_place(&st3);
-            redraw(&w3);
-        });
-    });
-
-    // media players
-    if let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) {
-        for (iface, sig, path) in [
-            ("org.freedesktop.DBus.Properties", "PropertiesChanged", Some(MPRIS_PATH)),
-            (PLAYER, "Seeked", Some(MPRIS_PATH)),
-            ("org.freedesktop.DBus", "NameOwnerChanged", Some("/org/freedesktop/DBus")),
-        ] {
-            let (st2, w2) = (st.clone(), win.clone());
-            #[allow(deprecated)]
-            bus.signal_subscribe(None, Some(iface), Some(sig), path, None, gio::DBusSignalFlags::NONE,
-                                 move |_, _, _, _, sig, params| {
-                                     if sig == "NameOwnerChanged"
-                                         && !(params.n_children() > 0 && params.child_value(0).str().map_or(false, |n| n.starts_with("org.mpris.MediaPlayer2.")))
-                                     {
-                                         return;
-                                     }
-                                     media_refresh(&st2, &w2)
-                                 });
-        }
-        {
-            let mut s = st.borrow_mut();
-            s.bus = Some(bus.clone());
-            s.media_tx = Some(media_worker());
-        }
-        let owner = notify::serve(&bus);
-        st.borrow_mut().notify_owner = owner;
-        notify::watch_focus(&bus);
-        let (st2, w2) = (st.clone(), win.clone());
-        glib::timeout_add_seconds_local(3, move || {
-            media_refresh(&st2, &w2);
-            ControlFlow::Continue
-        });
-        media_refresh(st, win);
-    }
 }
 
 // ------------------------------------------------------------------ clipboard & files
@@ -1876,14 +1887,26 @@ fn draw_notify(s: &State, cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, a
 
 // ------------------------------------------------------------------ main
 fn single_instance() -> Option<std::fs::File> {
-    let f = std::fs::OpenOptions::new().create(true).write(true).truncate(false).open(format!("{}/dynamic-island.lock", run_dir())).ok()?;
+    let f = lock(app_name())?;
+    let _ = std::fs::write(format!("{}/{}.pid", run_dir(), app_name()), std::process::id().to_string());
+    Some(f)
+}
+
+/// Take NAME's lock (held while the file stays open), or None if it runs.
+fn lock(name: &str) -> Option<std::fs::File> {
+    let f = std::fs::OpenOptions::new().create(true).write(true).truncate(false).open(format!("{}/{name}.lock", run_dir())).ok()?;
     use std::os::unix::io::AsRawFd;
     // SAFETY: flock on a file descriptor we own; non-blocking.
     if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
         return None;
     }
-    let _ = std::fs::write(format!("{}/dynamic-island.pid", run_dir()), std::process::id().to_string());
     Some(f)
+}
+
+/// The running dynamic-island or shell-bot process (the pid file, checked against its name).
+fn running_pid(name: &str) -> Option<i32> {
+    let pid = read_trim(&format!("{}/{name}.pid", run_dir())).parse::<i32>().ok()?;
+    (read_trim(&format!("/proc/{pid}/comm")) == name).then_some(pid)
 }
 
 /// Put the island window at the top centre of the screen.
@@ -1920,8 +1943,8 @@ fn robot_request() -> String {
 
 /// `--robot NAME`: ask the running island's robot to show a gesture or mood.
 fn send_robot(name: &str) -> bool {
-    let Ok(pid) = read_trim(&format!("{}/dynamic-island.pid", run_dir())).parse::<i32>() else { return false };
-    if read_trim(&format!("/proc/{pid}/comm")) != "dynamic-island" || std::fs::write(robot_request(), name).is_err() {
+    let Some(pid) = running_pid("dynamic-island").or_else(|| running_pid("shell-bot")) else { return false };
+    if std::fs::write(robot_request(), name).is_err() {
         return false;
     }
     // SAFETY: kill(2) only sends a signal; the pid was checked above.
@@ -1933,6 +1956,10 @@ fn main() {
         return;
     }
     let args: Vec<String> = std::env::args().collect();
+    let called = args.first().map(|a| a.rsplit('/').next().unwrap_or("").to_string()).unwrap_or_default();
+    if called == "shell-bot" || args.iter().any(|a| a == "--buddy") {
+        BUDDY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     if args.iter().any(|a| a == "--settings") {
         settings::run();
         return;
@@ -1940,7 +1967,7 @@ fn main() {
     if let Some(i) = args.iter().position(|a| a == "--robot") {
         let name = args.get(i + 1).cloned().unwrap_or_default();
         if !send_robot(&name) {
-            eprintln!("dynamic-island: the island is not running");
+            eprintln!("{}: neither the island nor Shell Bot is running", app_name());
             std::process::exit(1);
         }
         return;
@@ -1959,6 +1986,19 @@ fn main() {
             None => return, // already running
         }
     };
+    if portrait.is_none() {
+        if buddy_mode() {
+            // the island already has Shell Bot
+            if lock("dynamic-island").is_none() {
+                eprintln!("shell-bot: Dynamic Island is running, and Shell Bot already lives in it");
+                return;
+            }
+        } else if let Some(pid) = running_pid("shell-bot") {
+            // the island brings its own Shell Bot: the one on its own goes
+            // SAFETY: kill(2) only sends a signal; the pid was checked against its name.
+            unsafe { libc::kill(pid, libc::SIGTERM) };
+        }
+    }
     if gtk::init().is_err() {
         eprintln!("dynamic-island: cannot open the display");
         std::process::exit(1);
@@ -2250,7 +2290,9 @@ fn main() {
 
     setup_watchers(&st, &win);
     report_counts();
-    dashboard::setup_notes(&st, &win);
+    if !buddy_mode() {
+        dashboard::setup_notes(&st, &win);
+    }
     care::setup(&st, &win);
     {
         // a window under the floating island turns it into a notch
@@ -2272,10 +2314,23 @@ fn main() {
             set_target(&st2, &w2);
         });
     }
-    win.show_all();
+    if !buddy_mode() {
+        win.show_all();
+    }
     robot::setup_dock(&st);
     set_target(&st, &win);
     gtk::main();
+}
+
+/// `shell-bot` (or `dynamic-island --buddy`): only Shell Bot, on any X11
+/// desktop. No island window, no notification server, no clipboard, screenshot
+/// or system watchers: it does not take over anything of the desktop it visits.
+static BUDDY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub(crate) fn buddy_mode() -> bool {
+    BUDDY.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn app_name() -> &'static str {
+    if buddy_mode() { "shell-bot" } else { "dynamic-island" }
 }
 
 /// ISLAND_DEBUG=1: how often each loop runs (1 tick, 2 draw, 3 live, 4 robot, 5 dock), every 10 s.

@@ -83,6 +83,17 @@ It costs little: it looks at the pointer once a second (five times a second whil
 the pointer moves), draws frames only while a gesture plays, and repaints only the
 face. The notch listens to the window manager's events instead of polling.
 
+## Shell Bot on its own
+
+Run the same program as `shell-bot` (a copy with that name, or `dynamic-island
+--buddy`) and only Shell Bot comes: no island window, no notification server, no
+clipboard, screenshot, Wi-Fi or volume watchers. It walks, climbs windows, can be
+petted, reminds you to drink and rest, and its right-click menu has Focus (it goes
+exploring), its shelf, Settings (`shell-bot --settings`, only its own options)
+and Quit. It uses its own lock and pid file (`shell-bot.pid`); when the island
+starts, the standalone one steps aside, and `shell-bot` does not start while the
+island runs. [get-shell-bot.sh](../get-shell-bot.sh) installs it from the release.
+
 ## Requirements
 
 - An X11 session with a compositor (for transparency), e.g. xfwm4 with compositing on

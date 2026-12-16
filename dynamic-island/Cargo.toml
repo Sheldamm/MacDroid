@@ -1,6 +1,6 @@
 [package]
 name = "dynamic-island"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 description = "A Dynamic Island with a dashboard for X11 desktops (XFCE), modelled on dynisland and Ax-Shell"
 license = "MIT"

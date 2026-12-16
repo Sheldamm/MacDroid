@@ -74,14 +74,19 @@ fn set(key: &str, value: serde_json::Value) {
     robot::set_conf(key, value);
 }
 
-/// The running island's pid (None: not running).
+/// What these settings start: the island, or (`shell-bot --settings`) Shell Bot on its own.
+fn app() -> &'static str {
+    if crate::buddy_mode() { "shell-bot" } else { "dynamic-island" }
+}
+
+/// The running island's (or Shell Bot's) pid (None: not running).
 fn running() -> Option<i32> {
-    let pid = read_trim(&format!("{}/dynamic-island.pid", run_dir())).parse::<i32>().ok()?;
-    (read_trim(&format!("/proc/{pid}/comm")) == "dynamic-island" && pid != std::process::id() as i32).then_some(pid)
+    let pid = read_trim(&format!("{}/{}.pid", run_dir(), app())).parse::<i32>().ok()?;
+    (read_trim(&format!("/proc/{pid}/comm")) == app() && pid != std::process::id() as i32).then_some(pid)
 }
 
 fn island_exe() -> String {
-    let local = format!("{}/.local/bin/dynamic-island", home());
+    let local = format!("{}/.local/bin/{}", home(), app());
     if std::path::Path::new(&local).exists() {
         return local;
     }
@@ -110,7 +115,7 @@ fn stop() {
 }
 
 fn autostart_path() -> String {
-    format!("{}/.config/autostart/dynamic-island.desktop", home())
+    format!("{}/.config/autostart/{}.desktop", home(), app())
 }
 
 fn autostart_on() -> bool {
@@ -123,8 +128,9 @@ fn set_autostart(on: bool) {
         let _ = std::fs::create_dir_all(dir);
     }
     let body = format!(
-        "[Desktop Entry]\nType=Application\nName=Dynamic Island\nExec={}\nNoDisplay=true\n{}",
-        island_exe(),
+        "[Desktop Entry]\nType=Application\nName={}\nExec={}\nNoDisplay=true\n{}",
+        if crate::buddy_mode() { "Shell Bot" } else { "Dynamic Island" },
+        if crate::buddy_mode() { format!("env GDK_BACKEND=x11 {}", island_exe()) } else { island_exe() },
         if on { "" } else { "Hidden=true\n" }
     );
     let _ = std::fs::write(p, body);
@@ -238,13 +244,16 @@ pub fn run() {
     let ev = |k: &str| c.get("events").and_then(|e| e.get(k)).and_then(|x| x.as_bool()).unwrap_or(true);
     let idle_now = if c.get("idle").is_none() && b("show_clock", false) { serde_json::json!("clock") } else { s("idle", "robot") };
 
+    // Shell Bot on its own: only its own settings
+    let solo = crate::buddy_mode();
+    let title = if solo { "Shell Bot" } else { "Dynamic Island" };
     let win = gtk::Window::new(gtk::WindowType::Toplevel);
-    win.set_title("Dynamic Island");
+    win.set_title(title);
     win.set_default_size(500, 700);
     win.set_position(gtk::WindowPosition::Center);
     let _ = win.set_icon_from_file(format!("{}/.local/share/icons/macbar/dynamic-island.svg", home()));
     let hb = gtk::HeaderBar::new();
-    hb.set_title(Some("Dynamic Island"));
+    hb.set_title(Some(title));
     hb.set_show_close_button(true);
     win.set_titlebar(Some(&hb));
     let boxx = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -255,16 +264,22 @@ pub fn run() {
     win.add(&sc);
     let p = Page { boxx: boxx.clone() };
 
-    p.section("Island");
-    let run_sw = p.switch("Show the island", "Turn the Dynamic Island on or off now", running().is_some(), |on| {
-        if on && running().is_none() {
-            start();
-        } else if !on {
-            stop();
-        }
-    });
+    p.section(if solo { "Shell Bot" } else { "Island" });
+    let run_sw = p.switch(
+        if solo { "Show Shell Bot" } else { "Show the island" },
+        if solo { "Turn Shell Bot on or off now" } else { "Turn the Dynamic Island on or off now" },
+        running().is_some(),
+        |on| {
+            if on && running().is_none() {
+                start();
+            } else if !on {
+                stop();
+            }
+        },
+    );
     p.switch("Open at login", "Start automatically when the desktop starts", autostart_on(), set_autostart);
 
+    if !solo {
     p.section("Appearance");
     p.choice("When idle, show", "What the small pill shows when nothing happens", opts_str(&[("robot", "The robot"), ("clock_robot", "Time and robot"), ("clock", "The time"), ("none", "Nothing")]), &idle_now, |v| set("idle", v));
     p.choice(
@@ -278,9 +293,12 @@ pub fn run() {
     p.switch("Expand media on hover", "Otherwise click the pill to expand", b("expand_on_hover", true), |on| set("expand_on_hover", on.into()));
 
     p.section("Shell Bot");
+    }
     p.entry("Its name", "What the robot is called", c.get("bot_name").and_then(|x| x.as_str()).unwrap_or("Shell Bot"), "Shell Bot", |t| set("bot_name", t.trim().into()));
     p.entry("What it calls you", "Used when it says good morning and welcome back", c.get("user_name").and_then(|x| x.as_str()).unwrap_or(""), "Your name", |t| set("user_name", t.trim().into()));
-    p.switch("Shell Bot in the island", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
+    if !solo {
+        p.switch("Shell Bot in the island", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
+    }
     let colors: Vec<_> = COLORS.iter().map(|c| (serde_json::json!(c), format!("{}{}", c[..1].to_uppercase(), &c[1..]))).collect();
     p.choice("Eye color", "The color of its eyes", colors, &s("eye_color", "white"), |v| set("eye_color", v));
     p.choice("Wears", "Something to put on", opts_str(&[("none", "Nothing"), ("glasses", "Glasses"), ("hat", "A hat"), ("headphones", "Headphones")]), &s("accessory", "none"), |v| set("accessory", v));
@@ -294,6 +312,11 @@ pub fn run() {
         ("climbs", "Climbs onto windows", "Now and then it flies up onto a window and walks along its top; it hops off when the window closes", true),
         ("adventures", "Goes exploring while you focus", "During a focus session it heads off, and comes back with something it found", true),
     ] {
+        // on its own it always walks, and has no island to react in
+        if solo && matches!(key, "dock_robot" | "robot_reacts") {
+            continue;
+        }
+        let sub = if solo && key == "robot_music" { "Dances while music plays" } else { sub };
         p.switch(title, sub, b(key, d), move |on| set(key, on.into()));
     }
 
@@ -316,7 +339,7 @@ pub fn run() {
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         both.pack_start(&combo, false, false, 0);
         both.pack_start(&show, false, false, 0);
-        p.frame("Try an expression", "Shell Bot shows it, in the island and at the bottom", &both);
+        p.frame("Try an expression", if solo { "Shell Bot shows it now" } else { "Shell Bot shows it, in the island and at the bottom" }, &both);
     }
 
     p.section("Health");
@@ -327,9 +350,11 @@ pub fn run() {
     p.choice("Eye break every", "Shell Bot shows a 20-second eye workout", minutes(&[20, 30, 45, 60], true), &n("eye_break", 30), |v| set("eye_break", v));
     p.choice("Stand up every", "Shell Bot reminds you to stand up and stretch", minutes(&[30, 45, 60, 90, 120], true), &n("stand_every", 60), |v| set("stand_every", v));
     p.entry("Your birthday", "Month and day, like 03-17: Shell Bot celebrates with you", c.get("birthday").and_then(|x| x.as_str()).unwrap_or(""), "MM-DD", |t| set("birthday", valid_birthday(&t).into()));
-    p.choice("Focus session", "Timer tab › Focus: notifications wait until it ends", minutes(&[15, 25, 45, 50], false), &n("focus_minutes", 25), |v| set("focus_minutes", v));
+    let focus_sub = if solo { "Right-click Shell Bot › Focus: it goes exploring until it ends" } else { "Timer tab › Focus: notifications wait until it ends" };
+    p.choice("Focus session", focus_sub, minutes(&[15, 25, 45, 50], false), &n("focus_minutes", 25), |v| set("focus_minutes", v));
     p.switch("Reminder sound", "A soft chime with each reminder", b("reminder_sound", true), |on| set("reminder_sound", on.into()));
 
+    if !solo {
     p.section("Activities");
     for (key, title, sub) in [
         ("media", "Now Playing", "Music and videos from Firefox, Brave and other players"),
@@ -343,8 +368,9 @@ pub fn run() {
     ] {
         p.switch(title, sub, ev(key), move |on| set_event(key, on));
     }
+    }
 
-    let btn = gtk::Button::with_label("Restart Island");
+    let btn = gtk::Button::with_label(if solo { "Restart Shell Bot" } else { "Restart Island" });
     btn.set_halign(gtk::Align::End);
     btn.set_margin_top(14);
     btn.connect_clicked(move |_| {

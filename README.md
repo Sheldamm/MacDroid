@@ -23,7 +23,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 - **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
 - **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
 - **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
-- **Shell Bot, a desktop buddy.** A little robot that walks along your screen, climbs onto your windows, likes to be petted and brings back souvenirs while you focus. [Meet it ↓](#meet-shell-bot)
+- **Shell Bot, a desktop buddy.** A little robot that walks along your screen, climbs onto your windows, likes to be petted and brings back souvenirs while you focus. It also runs on its own on any Linux X11 desktop. [Meet it ↓](#meet-shell-bot)
 - **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar.
 - **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
 - **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
@@ -37,6 +37,14 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 <img src="screenshots/shell-bot-closeup.gif" alt="Shell Bot on the dock: it hops, says a message in a speech bubble, is dragged up and dropped, and lands again" width="480" align="right">
 
 Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and walks along the bottom of your screen.
+
+**Just want Shell Bot?** It also runs on its own, on any Linux desktop with X11 (XFCE, GNOME on Xorg, KDE Plasma X11, Cinnamon, MATE). One command, no sudo, everything in your home folder:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
+```
+
+Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it.
 
 - **Walks and hops.** It strolls along the floor and jumps up onto the dock and back down.
 - **Climbs onto your windows.** Now and then it flies up onto a window's title bar, walks along it and sometimes falls asleep there. Move the window and it rides along; close it and it falls off.
