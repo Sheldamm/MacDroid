@@ -2,7 +2,13 @@
 # Build and install Debian's rofi with argb-visual.patch (see README.md).
 #   ./build.sh            download, patch, build, install, hold
 #   ./build.sh --no-build only download and apply the patch (to check it still applies)
+#   ./build.sh --deb-only DIR  build the .deb into DIR, do not install it (for releases)
 set -eu
+
+SUDO=sudo
+[ "$(id -u)" = 0 ] && SUDO=
+OUT=
+[ "${1:-}" = --deb-only ] && OUT=$(mkdir -p "${2:?--deb-only needs a folder}" && cd "$2" && pwd)
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK="${XDG_CACHE_HOME:-$HOME/.cache}/macdroid/rofi"
@@ -50,12 +56,18 @@ DEPS=$(sed -n '/^Build-Depends:/,/^[A-Z]/p' debian/control | sed '1s/^Build-Depe
   | tr ',' '\n' | sed 's/([^)]*)//g;s/\[[^]]*\]//g;s/<[^>]*>//g;s/|.*//' | tr -d ' \t' | grep -v '^$' \
   | sed 's/^debhelper-compat$/debhelper/')
 # shellcheck disable=SC2086
-sudo apt-get install -y --no-install-recommends dpkg-dev fakeroot $DEPS
+$SUDO apt-get install -y --no-install-recommends dpkg-dev fakeroot $DEPS
 
 echo "==> Building (a few minutes)"
 dpkg-buildpackage -b -us -uc >"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log"; exit 1; }
 
+if [ -n "$OUT" ]; then
+  cp "$WORK/rofi_${NEWV}_"*.deb "$OUT/"
+  echo "==> Built $(cd "$OUT" && ls rofi_"${NEWV}"_*.deb)"
+  exit 0
+fi
+
 echo "==> Installing"
-sudo dpkg -i "$WORK/rofi_${NEWV}_"*.deb
-sudo apt-mark hold rofi
+$SUDO dpkg -i "$WORK/rofi_${NEWV}_"*.deb
+$SUDO apt-mark hold rofi
 echo "==> rofi $NEWV installed and held (undo: sudo apt-mark unhold rofi && sudo apt install --reinstall rofi=$DEBV)"

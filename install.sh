@@ -9,6 +9,7 @@
 #   ./install.sh --theme=whitesur use the WhiteSur GTK theme and wallpaper instead of MacDroid's own
 #   ./install.sh --no-themes     do not download the WhiteSur icons and cursors (or the WhiteSur theme)
 #   ./install.sh --files-only    only copy config files (no apt, downloads, builds, session reload)
+#   ./install.sh --build         compile Dynamic Island and rofi here instead of downloading ready-made builds
 #
 # Your current files are backed up first; ./uninstall.sh puts them back.
 set -eu
@@ -19,7 +20,7 @@ CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/macdroid"
 STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP="$DATA/macdroid/backup-$STAMP"
 
-DEPS=1 THEMES=1 ISLAND=1 ROFI=1 SESSION=1 THEME=macdroid
+DEPS=1 THEMES=1 ISLAND=1 ROFI=1 SESSION=1 THEME=macdroid BUILD=0
 for a in "$@"; do
   case "$a" in
     --no-deps) DEPS=0 ;;
@@ -28,7 +29,8 @@ for a in "$@"; do
     --no-island) ISLAND=0 ;;
     --no-rofi-patch) ROFI=0 ;;
     --files-only) DEPS=0 THEMES=0 ISLAND=0 ROFI=0 SESSION=0 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --build) BUILD=1 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -98,6 +100,16 @@ fi
 
 # ---------------------------------------------------------------- 2. themes
 fetch() { curl -fsSL --retry 2 "$1" -o "$2"; }
+
+# Ready-made builds, attached to this version's release by .github/workflows/release.yml.
+# Each comes with its sha256; a download that does not match is not used.
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO/dynamic-island/Cargo.toml" | head -1)
+RELEASES=https://github.com/Sheldamm/MacDroid/releases/download
+ready() { # ready NAME FILE: download NAME into FILE and check it
+  [ $BUILD = 0 ] || return 1
+  fetch "$RELEASES/v$VERSION/$1" "$2" 2>/dev/null && fetch "$RELEASES/v$VERSION/$1.sha256" "$2.sha256" 2>/dev/null || return 1
+  [ "$(cut -d' ' -f1 "$2.sha256")" = "$(sha256sum "$2" | cut -d' ' -f1)" ] || { warn "$1: checksum does not match; not using it"; return 1; }
+}
 if [ $THEMES = 1 ]; then
   mkdir -p "$CACHE" "$HOME/.themes" "$DATA/plank/themes"
   if [ $THEME = whitesur ]; then
@@ -132,7 +144,21 @@ if [ $THEMES = 1 ]; then
 fi
 
 # ---------------------------------------------------------------- 3. Dynamic Island
-if [ $ISLAND = 1 ]; then
+case "$(uname -m)" in
+  aarch64|arm64) ARCH=arm64 ;;
+  x86_64|amd64) ARCH=x86_64 ;;
+  *) ARCH=none ;;
+esac
+if [ $ISLAND = 1 ] && ready "dynamic-island-linux-$ARCH" "$TMP/dynamic-island"; then
+  chmod 755 "$TMP/dynamic-island"
+  if ldd "$TMP/dynamic-island" 2>/dev/null | grep -q 'not found'; then
+    warn "The ready-made Dynamic Island misses libraries here; building it instead"
+  else
+    say "Downloaded Dynamic Island $VERSION (ready-made, checksum OK)"
+    ISLAND_BIN="$TMP/dynamic-island"
+  fi
+fi
+if [ $ISLAND = 1 ] && [ -z "${ISLAND_BIN:-}" ]; then
   if ! command -v cargo >/dev/null && [ $DEPS = 1 ]; then
     say "Installing the Rust toolchain and GTK headers for Dynamic Island"
     $SUDO apt-get install -y --no-install-recommends cargo libgtk-3-dev pkg-config
@@ -153,8 +179,16 @@ fi
 if [ $ROFI = 1 ]; then
   case "$(dpkg-query -W -f='${Version}' rofi 2>/dev/null)" in
     *argb*) say "Patched rofi already installed" ;;
-    *) say "Building rofi with the ARGB visual fix"
-       "$REPO/rofi-argb/build.sh" || warn "rofi patch failed; Apps and Spotlight may get black corners" ;;
+    *) DEBV=$(apt-cache madison rofi 2>/dev/null | awk -F'|' '$3 ~ /Packages/ { gsub(/ /, "", $2); print $2; exit }')
+       DEB="rofi_${DEBV#*:}.argb1_$(dpkg --print-architecture).deb"
+       if [ -n "$DEBV" ] && ready "$DEB" "$TMP/$DEB"; then
+         say "Installing the patched rofi (ready-made, checksum OK)"
+         $SUDO apt-get install -y --allow-downgrades "$TMP/$DEB" && $SUDO apt-mark hold rofi >/dev/null \
+           || warn "rofi patch failed; Apps and Spotlight may get black corners"
+       else
+         say "Building rofi with the ARGB visual fix"
+         "$REPO/rofi-argb/build.sh" || warn "rofi patch failed; Apps and Spotlight may get black corners"
+       fi ;;
   esac
 fi
 

@@ -1,0 +1,94 @@
+# Ready-made builds for the installer, attached to each release:
+#   dynamic-island-linux-{arm64,x86_64}      (+ .sha256)
+#   rofi_<version>.argb1_{arm64,amd64}.deb   (+ .sha256), for Debian 13
+# With these, ./install.sh downloads instead of compiling on the phone.
+name: release builds
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the builds to (e.g. v0.6.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  island:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    # Debian 12: an older glibc, so the binary also runs on Debian 13 and recent Ubuntu
+    container: debian:bookworm
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git build-essential pkg-config libgtk-3-dev
+      - uses: actions/checkout@v4
+      - name: Version matches the tag
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' dynamic-island/Cargo.toml | head -1)
+          [ "v$v" = "$TAG" ] || { echo "Cargo.toml says $v, the tag is $TAG"; exit 1; }
+      - name: Rust
+        run: curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+      - name: Build
+        run: |
+          . "$HOME/.cargo/env"
+          cd dynamic-island
+          cargo build --release --locked
+          cargo test --release --locked
+          f=dynamic-island-linux-${{ matrix.arch }}
+          cp target/release/dynamic-island "../$f"
+          cd .. && sha256sum "$f" > "$f.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: island-${{ matrix.arch }}
+          path: dynamic-island-linux-*
+
+  rofi:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: debian:trixie
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl dpkg-dev quilt
+      - uses: actions/checkout@v4
+      - name: Build the patched rofi
+        run: |
+          sh rofi-argb/build.sh --deb-only out
+          cd out && for f in *.deb; do sha256sum "$f" > "$f.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rofi-${{ matrix.runner }}
+          path: out/*
+
+  attach:
+    needs: [island, rofi]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
