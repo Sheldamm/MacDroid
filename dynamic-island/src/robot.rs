@@ -818,7 +818,7 @@ fn step(st: S, win: gtk::Window) {
                     }
                 }
                 if let Some(l) = line.filter(|_| s.cfg.robot_talks) {
-                    say(l, 3.5);
+                    say(&with_name(l, &s.cfg.user_name), 3.5);
                 }
             }
         }
@@ -926,6 +926,35 @@ fn step(st: S, win: gtk::Window) {
 
 /// `dynamic-island --robot NAME`: show one gesture or mood now (for trying them out).
 pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
+    // a trip, as while you focus (for trying it out)
+    if name == "trip" {
+        trip_leave(st);
+        return true;
+    }
+    if name == "back" {
+        trip_home(st, true);
+        return true;
+    }
+    if name == "stand" {
+        crate::care::stand_up(st, win);
+        return true;
+    }
+    if name == "climb" {
+        return climb_now(st);
+    }
+    if name == "birthday" {
+        let wish = {
+            let s = st.borrow();
+            if s.cfg.user_name.is_empty() { "Happy birthday!".to_string() } else { format!("Happy birthday, {}!", s.cfg.user_name) }
+        };
+        party(st, &wish);
+        return true;
+    }
+    // the walker's own poses (stretch and yawn also show in the island)
+    let walker = matches!(name, "sit" | "phone" | "polish" | "pet" | "stretch" | "yawn") && walker_show(st, name);
+    if matches!(name, "sit" | "phone" | "polish" | "pet") {
+        return walker;
+    }
     let act = match name {
         "blink" => Some(Act::Blink),
         "glance" => Some(Act::Glance),
@@ -955,6 +984,19 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
     };
     // the reminders, to try them out
     match name {
+        "hello" => {
+            // the greeting of the moment, with your name
+            let h = glib::DateTime::now_local().map_or(12, |d| d.hour());
+            let line = match h {
+                5..=11 => "Good morning!",
+                12..=17 => "Good afternoon!",
+                18..=21 => "Good evening!",
+                _ => "Still up? It's late",
+            };
+            let s = st.borrow();
+            say(&with_name(line, &s.cfg.user_name), 3.5);
+            return true;
+        }
         "water" => {
             care::remind_water(st, win);
             return true;
@@ -1093,6 +1135,8 @@ pub fn read_battery() -> Option<(u8, bool)> {
 
 const BOT_W: i32 = 56;
 const BOT_H: i32 = 54;
+/// Room over its head (hearts, what it carries, a party hat): the window is this much taller.
+const PAD: i32 = 24;
 const WALK_MS: u64 = 100;
 const SPEED: f64 = 38.0; // px per second
 const HOP_SECS: f64 = 0.55;
@@ -1106,6 +1150,58 @@ enum Gait {
     Hop { from: f64, to: f64, x0: f64, x1: f64, at: Instant },
     Drag,                         // held by the pointer
     Fall { vy: f64, from: f64 },  // let go in the air
+    Fly { x0: f64, x1: f64, from: f64, to: f64, at: Instant, secs: f64 }, // its antenna spins: up onto a window
+}
+
+/// What it does while it rests.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Idle {
+    Stand,
+    Sit,
+    Phone,   // looks at a little screen in its hands
+    Polish,  // wipes its antenna
+    Stretch, // arms up (then it stands)
+    Yawn,    // (then it stands)
+}
+
+impl Idle {
+    /// The short ones end by themselves.
+    fn secs(self) -> Option<f64> {
+        match self {
+            Idle::Polish => Some(2.4),
+            Idle::Stretch => Some(1.8),
+            Idle::Yawn => Some(2.2),
+            _ => None,
+        }
+    }
+    fn from_name(n: &str) -> Option<Idle> {
+        Some(match n {
+            "sit" => Idle::Sit,
+            "phone" => Idle::Phone,
+            "polish" => Idle::Polish,
+            "stretch" => Idle::Stretch,
+            "yawn" => Idle::Yawn,
+            _ => return None,
+        })
+    }
+}
+
+/// A trip while you focus: out of the screen, and back with something.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Trip {
+    Home,
+    Leaving,
+    Away,
+    Back,
+}
+
+/// Rubbing the pointer back and forth over its head pets it.
+#[derive(Clone, Copy)]
+struct Rub {
+    last_x: f64,
+    dir: f64,
+    flips: u32,
+    since: Instant,
 }
 
 struct Dock {
@@ -1129,6 +1225,22 @@ struct Dock {
     last_wave: Instant,
     beat: u32,                           // dance steps while music plays
     dancing: bool,
+    idle: Idle,
+    idle_at: Instant,
+    rub: Option<Rub>,
+    pet_at: Option<Instant>,    // being petted since
+    pet_until: Instant,         // petting goes on until (each rub moves it on)
+    last_pet_line: Option<Instant>,
+    carry: Option<String>,        // something it found, on its head
+    party: bool,                  // your birthday: a party hat
+    confetti_at: Option<Instant>, // confetti since
+    carry_until: Option<Instant>,  // puts what it found away then
+    trip: Trip,
+    trip_side: f64,               // -1 it left on the left, 1 on the right
+    found: Option<(&'static str, &'static str)>,
+    perch: Option<cover::Ledge>,  // it stands on a window's top (or flies there)
+    last_climb_line: Option<Instant>,
+    above: bool, // over the windows (in the air, or up on one), else under them
 }
 
 impl Dock {
@@ -1140,14 +1252,38 @@ impl Dock {
     }
     /// The ground under x: the dock's top over the dock, else the screen's bottom.
     fn ground(&self, x: f64) -> f64 {
+        if let Some(p) = self.perch.filter(|p| x >= p.x0 - 1.0 && x <= p.x1 + 1.0) {
+            return p.y;
+        }
+        self.ground_below(x)
+    }
+    /// The dock or the floor (not a window).
+    fn ground_below(&self, x: f64) -> f64 {
         match self.dock {
             Some((l, r, top)) if x > l + 6.0 && x < r - 6.0 => top,
             _ => self.floor,
         }
     }
     fn place(&self) {
-        self.win.move_((self.x - BOT_W as f64 / 2.0).round() as i32, (self.feet - BOT_H as f64).round() as i32);
+        self.win.move_((self.x - BOT_W as f64 / 2.0).round() as i32, (self.feet - (BOT_H + PAD) as f64).round() as i32);
         bubble_follow(self.x, self.feet);
+    }
+    /// On the floor it stays under the windows; in the air or up on a window
+    /// it is over them (it would fly behind the window it climbs).
+    fn layer(&mut self) {
+        let above = self.perch.is_some() || matches!(self.gait, Gait::Fly { .. } | Gait::Fall { .. } | Gait::Drag);
+        if above != self.above {
+            self.above = above;
+            self.win.set_keep_below(!above);
+            self.win.set_keep_above(above);
+        }
+    }
+    fn petted(&self) -> bool {
+        self.pet_at.is_some() && Instant::now() < self.pet_until
+    }
+    fn set_idle(&mut self, i: Idle) {
+        self.idle = i;
+        self.idle_at = Instant::now();
     }
 }
 
@@ -1187,8 +1323,8 @@ pub fn setup_dock(st: &S) {
         w.set_visual(Some(&v));
     }
     w.set_app_paintable(true);
-    w.set_size_request(BOT_W, BOT_H);
-    w.add_events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK | gdk::EventMask::BUTTON1_MOTION_MASK);
+    w.set_size_request(BOT_W, BOT_H + PAD);
+    w.add_events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK | gdk::EventMask::POINTER_MOTION_MASK);
     {
         let st2 = st.clone();
         w.connect_draw(move |_, cr| {
@@ -1212,6 +1348,13 @@ pub fn setup_dock(st: &S) {
         let st2 = st.clone();
         w.connect_motion_notify_event(move |_, ev| {
             let (px, py) = ev.root();
+            // no button down: rubbing back and forth over its head pets it
+            if !ev.state().contains(gdk::ModifierType::BUTTON1_MASK) {
+                if rub(px, py) {
+                    pet_start(&st2);
+                }
+                return Propagation::Stop;
+            }
             let started = DOCK.with(|d| {
                 let mut b = d.borrow_mut();
                 let Some(d) = b.as_mut() else { return false };
@@ -1221,6 +1364,8 @@ pub fn setup_dock(st: &S) {
                 }
                 let first = d.gait != Gait::Drag;
                 d.gait = Gait::Drag;
+                d.perch = None;
+                d.layer();
                 d.x = (x0 + px - sx).clamp(BOT_W as f64 / 2.0, d.width - BOT_W as f64 / 2.0);
                 d.feet = (f0 + py - sy).clamp(BOT_H as f64, d.floor);
                 d.place();
@@ -1257,7 +1402,7 @@ pub fn setup_dock(st: &S) {
             }
             if ev.button() == 3 {
                 let menu = gtk::Menu::new();
-                let hide = gtk::MenuItem::with_label("Hide Shell Bot");
+                let hide = gtk::MenuItem::with_label(&format!("Hide {}", st2.borrow().cfg.bot_name));
                 hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
                 menu.append(&hide);
                 menu.show_all();
@@ -1304,6 +1449,22 @@ pub fn setup_dock(st: &S) {
             last_wave: now,
             beat: 0,
             dancing: false,
+            idle: Idle::Stand,
+            idle_at: now,
+            rub: None,
+            pet_at: None,
+            pet_until: now,
+            last_pet_line: None,
+            carry: None,
+            party: false,
+            confetti_at: None,
+            carry_until: None,
+            trip: Trip::Home,
+            trip_side: -1.0,
+            found: None,
+            perch: None,
+            last_climb_line: None,
+            above: false,
         })
     });
     let st2 = st.clone();
@@ -1316,6 +1477,7 @@ pub fn setup_dock(st: &S) {
 
 /// Show or hide the walking robot to follow the settings, and learn where the dock is.
 pub fn dock_place(st: &S) {
+    perch_check(st);
     let want = {
         let s = st.borrow();
         s.cfg.robot && s.cfg.dock_robot && !cover::fullscreen()
@@ -1330,9 +1492,14 @@ pub fn dock_place(st: &S) {
             d.x = span.map_or(80.0, |(l, _, _)| (l - 60.0).max(30.0));
             d.feet = d.ground(d.x);
             d.place();
-            d.win.show_all();
+            if d.trip != Trip::Away {
+                d.win.show_all();
+            } else {
+                d.win.realize();
+            }
             if let Some(gw) = d.win.window() {
-                let reg = cairo::Region::create_rectangle(&cairo::RectangleInt::new(6, 2, BOT_W - 12, BOT_H - 2));
+                // only the robot takes clicks, not the room over its head
+                let reg = cairo::Region::create_rectangle(&cairo::RectangleInt::new(6, PAD + 2, BOT_W - 12, BOT_H - 2));
                 gw.input_shape_combine_region(&reg, 0, 0);
             }
             d.shown = true;
@@ -1361,6 +1528,7 @@ pub fn screen_changed(st: &S) {
             d.floor = g.height() as f64;
             d.x = d.x.clamp(30.0, d.width - 30.0);
             d.dock = None; // asked again below
+            d.perch = None;
             d.feet = d.floor;
             if d.shown {
                 d.place();
@@ -1393,15 +1561,20 @@ fn walk_kick(st: &S) {
 /// One beat of the walk: rest, walk a little, hop at the dock's ends.
 fn walk_step(st: S, gen: u64) {
     let now = Instant::now();
-    let (asleep, night_now, music, ptr, ptr_active) = {
+    let (asleep, night_now, music, ptr, ptr_active, climbs) = {
         let s = st.borrow();
         let asleep = s.robot.asleep() || mood(&s) == Mood::Asleep;
         let music = s.cfg.robot_music && s.media.status == "Playing" && !asleep;
-        (asleep, s.cfg.robot_sleep && night(), music, s.robot.ptr, now < s.robot.fast_until)
+        (asleep, s.cfg.robot_sleep && night(), music, s.robot.ptr, now < s.robot.fast_until, s.cfg.climbs)
     };
+    let ledges = if climbs { cover::ledges() } else { Vec::new() };
+    let mut climbed = false; // it just got onto a window
     // the dock's top is behind a window (one is maximized): do not climb it
     let dock_hidden = cover::covered();
     let mut landed: Option<f64> = None; // a fall ended: how far it fell
+    let mut pet_over = false; // the petting just ended
+    let mut came_back = false; // back from a trip
+    let mut arrived: Option<(&'static str, &'static str)> = None; // with this
     let delay = DOCK.with(|d| {
         let mut b = d.borrow_mut();
         let Some(d) = b.as_mut() else { return None };
@@ -1414,6 +1587,45 @@ fn walk_step(st: S, gen: u64) {
         }
         match d.gait {
             Gait::Rest => {
+                // out exploring: nothing to do until the focus session ends
+                if d.trip == Trip::Away {
+                    return Some(5000);
+                }
+                // confetti falling
+                if d.confetti_at.map_or(false, |t| t.elapsed().as_secs_f64() < CONFETTI_SECS) {
+                    d.win.queue_draw();
+                    return Some(60);
+                }
+                // what it brought back goes away after a while
+                if d.carry_until.map_or(false, |t| now >= t) {
+                    d.carry = None;
+                    d.carry_until = None;
+                    d.win.queue_draw();
+                }
+                // petted: hearts float up while the rubbing goes on
+                if d.pet_at.is_some() {
+                    if d.petted() {
+                        d.win.queue_draw();
+                        return Some(70);
+                    }
+                    d.pet_at = None;
+                    d.rub = None;
+                    pet_over = true;
+                    d.until = d.until.max(now + Duration::from_secs(4));
+                    d.win.queue_draw();
+                }
+                // a short idle pose (stretch, yawn, wiping its screen): frames until it is over
+                if let Some(secs) = d.idle.secs() {
+                    if asleep {
+                        d.set_idle(Idle::Stand);
+                    } else if d.idle_at.elapsed().as_secs_f64() < secs {
+                        d.win.queue_draw();
+                        return Some(90);
+                    } else {
+                        d.set_idle(Idle::Stand);
+                        d.win.queue_draw();
+                    }
+                }
                 // waving hello: frames until the wave is over
                 if let Some(at) = d.wave_at {
                     if at.elapsed() < Duration::from_millis(WAVE_MS) {
@@ -1448,6 +1660,53 @@ fn walk_step(st: S, gen: u64) {
                     let wait = if asleep { 5000 } else { d.until.saturating_duration_since(now).as_millis() as u64 };
                     return Some(wait.clamp(50, cap));
                 }
+                // sitting: get up first (sometimes with a stretch)
+                if matches!(d.idle, Idle::Sit | Idle::Phone) {
+                    let stretch = d.rand() < 0.5;
+                    d.set_idle(if stretch { Idle::Stretch } else { Idle::Stand });
+                    d.win.queue_draw();
+                    if stretch {
+                        return Some(90);
+                    }
+                }
+                // on a trip: keep going where it was going
+                if matches!(d.trip, Trip::Leaving | Trip::Back) {
+                    let out = d.trip == Trip::Leaving;
+                    d.dir = if out { d.trip_side } else { -d.trip_side };
+                    d.target = trip_target(d.trip, d.trip_side, d.width);
+                    d.set_idle(Idle::Stand);
+                    d.gait = Gait::Walk;
+                    return Some(WALK_MS);
+                }
+                // up on a window: walk along it, or (now and then) fly back down
+                if let Some(p) = d.perch {
+                    if d.rand() < 0.3 || !climbs {
+                        let x1 = (d.x + if d.rand() < 0.5 { -50.0 } else { 50.0 }).clamp(30.0, d.width - 30.0);
+                        d.perch = None;
+                        let to = d.ground_below(x1);
+                        d.dir = if x1 < d.x { -1.0 } else { 1.0 };
+                        d.set_idle(Idle::Stand);
+                        d.gait = Gait::Fly { x0: d.x, x1, from: d.feet, to, at: now, secs: ((to - d.feet).abs() / 260.0).clamp(0.9, 2.4) };
+                        return Some(50);
+                    }
+                    let (a, b) = (p.x0 + 6.0, p.x1 - 6.0);
+                    d.target = a + d.rand() * (b - a).max(0.0);
+                    d.dir = if d.target < d.x { -1.0 } else { 1.0 };
+                    d.set_idle(Idle::Stand);
+                    d.gait = Gait::Walk;
+                    return Some(WALK_MS);
+                }
+                // now and then it flies up onto a window's top (its title bar)
+                if !ledges.is_empty() && d.rand() < 0.22 {
+                    let l = ledges[(d.rand() * ledges.len() as f64) as usize % ledges.len()];
+                    let x1 = landing(&l, d.x);
+                    let secs = (((x1 - d.x).powi(2) + (l.y - d.feet).powi(2)).sqrt() / 240.0).clamp(1.0, 2.8);
+                    d.dir = if x1 < d.x { -1.0 } else { 1.0 };
+                    d.perch = Some(l);
+                    d.set_idle(Idle::Stand);
+                    d.gait = Gait::Fly { x0: d.x, x1, from: d.feet, to: l.y, at: now, secs };
+                    return Some(50);
+                }
                 // pick somewhere to go: sometimes across the dock
                 let r = d.rand();
                 let span = 90.0 + r * 260.0;
@@ -1457,6 +1716,7 @@ fn walk_step(st: S, gen: u64) {
                 }
                 d.dir = dir;
                 d.target = (d.x + dir * span).clamp(30.0, d.width - 30.0);
+                d.set_idle(Idle::Stand);
                 d.gait = Gait::Walk;
                 Some(WALK_MS)
             }
@@ -1474,10 +1734,42 @@ fn walk_step(st: S, gen: u64) {
                 } else {
                     d.x = nx;
                     d.step = d.step.wrapping_add(1);
+                    if (d.target - d.x) * d.dir <= 0.0 && d.trip == Trip::Leaving {
+                        // out of the screen: away until the focus session ends
+                        d.trip = Trip::Away;
+                        d.gait = Gait::Rest;
+                        d.win.hide();
+                        return Some(5000);
+                    }
+                    if (d.target - d.x) * d.dir <= 0.0 && d.trip == Trip::Back {
+                        d.trip = Trip::Home;
+                        arrived = d.found.take();
+                        if arrived.is_some() {
+                            d.carry_until = Some(now + Duration::from_secs(30));
+                        }
+                        came_back = true;
+                    }
                     if (d.target - d.x) * d.dir <= 0.0 {
                         d.gait = Gait::Rest;
                         let rest = if night_now { 45.0 } else { 20.0 } + d.rand() * 40.0;
                         d.until = now + Duration::from_secs_f64(rest);
+                        // what it does while it rests (at night it sits down more)
+                        let r = d.rand();
+                        let sit = if night_now { 0.45 } else { 0.18 };
+                        let i = if r < 0.38 {
+                            Idle::Stand
+                        } else if r < 0.38 + sit {
+                            Idle::Sit
+                        } else if r < 0.68 {
+                            Idle::Phone
+                        } else if r < 0.79 {
+                            Idle::Polish
+                        } else if r < 0.90 {
+                            Idle::Stretch
+                        } else {
+                            Idle::Yawn
+                        };
+                        d.set_idle(i);
                     }
                 }
                 d.place();
@@ -1512,13 +1804,22 @@ fn walk_step(st: S, gen: u64) {
                 let dt = 0.04;
                 let vy = vy + 1800.0 * dt;
                 // over the dock it lands on top; let go below the dock's top, on the floor
-                let ground = match d.dock {
+                let mut ground = match d.dock {
                     Some((l, r, top)) if d.x > l + 6.0 && d.x < r - 6.0 && from <= top + 2.0 => top,
                     _ => d.floor,
                 };
+                // dropped over a window: it lands on its top
+                let mut on: Option<cover::Ledge> = None;
+                for l in &ledges {
+                    if d.x >= l.x0 && d.x <= l.x1 && l.y >= from - 2.0 && l.y < ground {
+                        ground = l.y;
+                        on = Some(*l);
+                    }
+                }
                 let nf = d.feet + vy * dt;
                 if nf >= ground {
                     d.feet = ground;
+                    d.perch = on;
                     d.gait = Gait::Rest;
                     d.until = now + Duration::from_secs(5);
                     landed = Some(ground - from);
@@ -1532,8 +1833,38 @@ fn walk_step(st: S, gen: u64) {
                 d.win.queue_draw();
                 Some(40)
             }
+            Gait::Fly { x0, x1, from, to, at, secs } => {
+                // its antenna spins: it rises (or sinks) onto where it goes, smoothly
+                let p = (at.elapsed().as_secs_f64() / secs).min(1.0);
+                let e = ease(p);
+                d.x = x0 + (x1 - x0) * e;
+                d.feet = from + (to - from) * e;
+                if p >= 1.0 {
+                    d.feet = to;
+                    d.gait = Gait::Rest;
+                    d.until = now + Duration::from_secs(6);
+                    climbed = d.perch.is_some();
+                }
+                d.place();
+                d.win.queue_draw();
+                Some(50)
+            }
         }
     });
+    DOCK.with(|d| {
+        if let Some(d) = d.borrow_mut().as_mut() {
+            d.layer();
+        }
+    });
+    if pet_over {
+        pet_line(&st);
+    }
+    if came_back {
+        trip_over(&st, arrived);
+    }
+    if climbed {
+        climb_line(&st);
+    }
     if let Some(h) = landed {
         if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
             // a long fall makes it dizzy, a short one is fun
@@ -1595,7 +1926,7 @@ pub fn say(text: &str, secs: f64) {
     if text.is_empty() {
         return;
     }
-    let Some((x, feet)) = DOCK.with(|d| d.borrow().as_ref().filter(|d| d.shown).map(|d| (d.x, d.feet))) else { return };
+    let Some((x, feet)) = DOCK.with(|d| d.borrow().as_ref().filter(|d| d.shown && d.trip != Trip::Away).map(|d| (d.x, d.feet))) else { return };
     // a little hop on the spot as it starts to talk
     let hop = DOCK.with(|d| {
         let mut b = d.borrow_mut();
@@ -1715,28 +2046,131 @@ fn dock_repaint() {
     });
 }
 
+/// What the walker looks like this frame.
+struct BotView {
+    x: f64,
+    feet: f64,
+    dir: f64,
+    gait: Gait,
+    step: u32,
+    wave_at: Option<Instant>,
+    dancing: bool,
+    beat: u32,
+    front: bool, // looking straight at you (the portrait)
+    idle: Idle,
+    idle_t: f64,           // seconds into the idle pose
+    pet_t: Option<f64>,    // being petted: seconds since it began
+    carry: Option<String>, // something it found, on its head
+    party: bool,           // a party hat (your birthday)
+    confetti_t: Option<f64>,
+    fly: bool,             // its antenna spins like a propeller
+}
+
+impl BotView {
+    fn of(d: &Dock) -> BotView {
+        let now = Instant::now();
+        BotView {
+            x: d.x,
+            feet: d.feet,
+            dir: d.dir,
+            gait: d.gait,
+            step: d.step,
+            wave_at: d.wave_at,
+            dancing: d.dancing,
+            beat: d.beat,
+            front: false,
+            idle: d.idle,
+            idle_t: d.idle_at.elapsed().as_secs_f64(),
+            pet_t: d.pet_at.filter(|_| d.petted()).map(|t| t.elapsed().as_secs_f64()),
+            carry: d.carry.clone(),
+            party: d.party,
+            confetti_t: d.confetti_at.map(|t| now.duration_since(t).as_secs_f64()).filter(|t| *t < CONFETTI_SECS),
+            fly: matches!(d.gait, Gait::Fly { .. }),
+        }
+    }
+    fn still(x: f64, feet: f64) -> BotView {
+        BotView {
+            x,
+            feet,
+            dir: 1.0,
+            gait: Gait::Rest,
+            step: 0,
+            wave_at: None,
+            dancing: false,
+            beat: 0,
+            front: true,
+            idle: Idle::Stand,
+            idle_t: 0.0,
+            pet_t: None,
+            carry: None,
+            party: false,
+            confetti_t: None,
+            fly: false,
+        }
+    }
+}
+
+const CONFETTI_SECS: f64 = 4.0;
+
 fn dock_draw(st: &S, cr: &cairo::Context) {
     crate::count(5);
     cr.set_operator(cairo::Operator::Source);
     cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
     let _ = cr.paint();
     cr.set_operator(cairo::Operator::Over);
-    let Some((x, feet, dir, gait, step, wave_at, dancing, beat)) = DOCK.with(|d| d.borrow().as_ref().map(|d| (d.x, d.feet, d.dir, d.gait, d.step, d.wave_at, d.dancing, d.beat))) else { return };
-    let s = st.borrow();
-    let asleep = s.robot.asleep() || mood(&s) == Mood::Asleep;
+    let Some(v) = DOCK.with(|d| d.borrow().as_ref().map(BotView::of)) else {
+        return;
+    };
+    // the robot stands at the bottom; the room over its head is above it
+    cr.translate(0.0, PAD as f64);
+    draw_bot(cr, &st.borrow(), &v);
+}
+
+/// A small heart, its point at the bottom, centred on (x, y).
+fn heart(cr: &cairo::Context, x: f64, y: f64, r: f64) {
+    cr.new_path();
+    cr.move_to(x, y + r);
+    cr.curve_to(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.45);
+    cr.curve_to(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r);
+    cr.close_path();
+}
+
+/// Shell Bot standing, at BOT_W x BOT_H (with up to PAD of room above, at negative y).
+fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
+    let BotView { x, feet, dir, gait, step, wave_at, dancing, beat, front, idle, idle_t, pet_t, .. } = *v;
+    let asleep = s.robot.asleep() || mood(s) == Mood::Asleep;
     let w = BOT_W as f64;
     let h = BOT_H as f64;
     let col = eye_rgb(&s.cfg.eye_color);
     let walking = gait == Gait::Walk;
     let hopping = matches!(gait, Gait::Hop { .. });
     let held = matches!(gait, Gait::Drag | Gait::Fall { .. });
-    // sitting down to sleep: the body sinks onto its legs
-    let sink = if asleep { 5.0 } else { 0.0 };
+    let flying = v.fly;
+    let resting = gait == Gait::Rest && !asleep && !dancing;
+    // what it does while it rests (petting comes first)
+    let petted = pet_t.is_some() && gait == Gait::Rest;
+    let pose_now = if resting && !petted { idle } else { Idle::Stand };
+    let sitting = asleep || matches!(pose_now, Idle::Sit | Idle::Phone) && resting;
+    // sitting down (or asleep): the body sinks onto its legs
+    let sink = if sitting { 5.0 } else { 0.0 };
     let dance = dancing && gait == Gait::Rest;
     let waving = wave_at.map(|t| t.elapsed().as_secs_f64()).filter(|t| *t < WAVE_MS as f64 / 1000.0 && gait == Gait::Rest);
-    let bob = if walking && (step / 2) % 2 == 1 { -1.0 } else if dance && beat % 2 == 0 { -2.5 } else { 0.0 };
-    // dancing sways side to side
-    let sway = if dance { if beat % 4 < 2 { -1.5 } else { 1.5 } } else { 0.0 };
+    let stretch_up = if pose_now == Idle::Stretch { (idle_t / 1.8 * PI).sin().max(0.0) } else { 0.0 };
+    let bob = if walking && (step / 2) % 2 == 1 {
+        -1.0
+    } else if dance && beat % 2 == 0 {
+        -2.5
+    } else {
+        -1.5 * stretch_up
+    };
+    // dancing sways side to side; petted, it wiggles happily
+    let sway = if dance {
+        if beat % 4 < 2 { -1.5 } else { 1.5 }
+    } else if let Some(t) = pet_t.filter(|_| petted) {
+        (t * 16.0).sin() * 1.0
+    } else {
+        0.0
+    };
     let _ = cr.save();
     cr.translate(sway, 0.0);
     let dark = (0.07, 0.07, 0.08);
@@ -1744,7 +2178,7 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     // legs
     for (i, lx) in [w / 2.0 - 7.0, w / 2.0 + 3.0].iter().enumerate() {
         let lift = if walking && (step / 2 + i as u32) % 2 == 0 { 2.5 } else { 0.0 };
-        let lh = if held { 9.0 } else if asleep { 2.0 } else if hopping { 4.0 } else { 7.0 - lift };
+        let lh = if held || flying { 9.0 } else if sitting { 2.0 } else if hopping { 4.0 } else { 7.0 - lift };
         rounded(cr, *lx, h - lh - 0.5 - lift * 0.3, 4.0, lh, 2.0);
         cr.set_source_rgba(0.30, 0.30, 0.34, 1.0);
         let _ = cr.fill();
@@ -1756,7 +2190,7 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     let _ = cr.fill();
     // rain outside: it holds an umbrella in its right hand, behind its head
     let rain = dashboard::raining(&s.dash) || s.robot.rain_until.map_or(false, |t| Instant::now() < t);
-    let umbrella = rain && !held && !hopping;
+    let umbrella = rain && !held && !hopping && !flying;
     if umbrella {
         let hand = (w / 2.0 + 12.5 + UMBRELLA_ARM.sin() * 9.0, by + 3.0 + UMBRELLA_ARM.cos() * 9.0);
         draw_umbrella(cr, hand, w);
@@ -1770,44 +2204,124 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
     cr.set_line_width(1.0);
     cr.set_source_rgba(1.0, 1.0, 1.0, 0.16);
     let _ = cr.stroke();
-    // antenna
+    // antenna (a propeller while it flies)
+    let tip = (w / 2.0 - dir * 1.5, hy - 5.5);
     cr.move_to(w / 2.0, hy);
-    cr.line_to(w / 2.0 - dir * 1.5, hy - 4.5);
+    cr.line_to(tip.0, hy - 4.5);
     cr.set_line_width(1.5);
     cr.set_source_rgba(0.55, 0.55, 0.6, 1.0);
     let _ = cr.stroke();
+    if flying {
+        // two blades seen from the side: they look shorter and longer as they turn
+        let turn = (now_secs() * 30.0).sin();
+        for side in [-1.0, 1.0] {
+            let len = 4.0 + 9.0 * (turn * side).abs();
+            cr.new_path();
+            cr.save().ok();
+            cr.translate(tip.0 + side * len / 2.0, tip.1 - 1.0);
+            cr.scale(len / 2.0, 1.4);
+            cr.arc(0.0, 0.0, 1.0, 0.0, 2.0 * PI);
+            cr.restore().ok();
+            cr.set_source_rgba(0.75, 0.75, 0.8, 0.9);
+            let _ = cr.fill();
+        }
+    }
     cr.new_path();
-    cr.arc(w / 2.0 - dir * 1.5, hy - 5.5, 2.0, 0.0, 2.0 * PI);
+    cr.arc(tip.0, tip.1, 2.0, 0.0, 2.0 * PI);
     cr.set_source_rgba(col.0, col.1, col.2, 1.0);
     let _ = cr.fill();
     // the face looks where it goes
     let (fx, fy) = (w / 2.0, hy + hh / 2.0);
-    let mut p = pose(&s, false, x - w / 2.0 + fx, feet - h + fy);
-    if walking || hopping {
+    let mut p = pose(s, false, x - w / 2.0 + fx, feet - h + fy);
+    if walking || hopping || flying {
         p.look = (dir * 0.9, 0.0);
+    }
+    if front {
+        p.look = (0.0, 0.0);
+        p.open = 1.0;
+    }
+    if !asleep {
+        match pose_now {
+            Idle::Phone => {
+                p.look = (dir * 0.15, 0.9);
+                p.lid = p.lid.max(0.18);
+            }
+            Idle::Polish => p.eyes = Eyes::Squint,
+            Idle::Stretch => p.eyes = Eyes::Closed,
+            Idle::Yawn => {
+                p.eyes = Eyes::Closed;
+                p.mouth = Mouth::O((idle_t / 2.2 * PI).sin().max(0.15));
+            }
+            _ => {}
+        }
+    }
+    if dance || waving.is_some() || petted {
+        p.eyes = Eyes::Happy;
+    }
+    if petted {
+        p.extra = Extra::Blush;
     }
     let _ = cr.save();
     rounded(cr, hx + 2.0, hy + 2.0, hw - 4.0, hh - 4.0, 8.0);
     cr.clip();
-    if dance || waving.is_some() {
-        p.eyes = Eyes::Happy;
-    }
-    draw_face(cr, &p, fx, fy, 0.68, col, &s.cfg.accessory, 1.0);
+    let acc = if v.party { "none" } else { s.cfg.accessory.as_str() };
+    draw_face(cr, &p, fx, fy, 0.68, col, acc, 1.0);
     let _ = cr.restore();
     if asleep {
         // z z over its head (still: nothing has to move while it sleeps)
-        // (the head sits low while it sleeps: there is room above it)
-        for (zx, zy, font) in [(hx + hw - 9.0, (hy - 11.0).max(2.0), "Inter Bold 6"), (hx + hw - 2.0, (hy - 15.0).max(0.0), "Inter Bold 8")] {
+        for (zx, zy, font) in [(hx + hw - 9.0, hy - 11.0, "Inter Bold 6"), (hx + hw - 2.0, hy - 15.0, "Inter Bold 8")] {
             let lay = make_layout(cr, "z", font);
             cr.set_source_rgba(col.0, col.1, col.2, 0.85);
             cr.move_to(zx, zy);
             pangocairo::functions::show_layout(cr, &lay);
         }
     }
+    // a party hat, on the side of its head away from the antenna
+    if v.party {
+        let (bx, bt) = (w / 2.0 + dir * 9.0, hy + 1.0);
+        cr.new_path();
+        cr.move_to(bx - 6.5, bt);
+        cr.line_to(bx + dir * 2.0, bt - 15.0);
+        cr.line_to(bx + 6.5, bt);
+        cr.close_path();
+        cr.set_source_rgba(1.0, 0.42, 0.42, 1.0);
+        let _ = cr.fill_preserve();
+        let _ = cr.save();
+        cr.clip();
+        cr.set_source_rgba(1.0, 0.85, 0.3, 1.0);
+        for k in 0..3 {
+            let yy = bt - 3.5 - k as f64 * 4.5;
+            cr.rectangle(bx - 8.0, yy, 16.0, 1.6);
+        }
+        let _ = cr.fill();
+        let _ = cr.restore();
+        cr.new_path();
+        cr.arc(bx + dir * 2.0, bt - 15.5, 2.0, 0.0, 2.0 * PI);
+        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
+        let _ = cr.fill();
+    }
+    // something it found, balanced on its head
+    if let Some(item) = v.carry.as_deref() {
+        let lay = make_layout(cr, item, "Noto Color Emoji 11");
+        let (_, ink) = lay.pixel_extents();
+        cr.move_to(w / 2.0 + dir * 8.0 - ink.width() as f64 / 2.0 - ink.x() as f64, hy - 2.0 - ink.height() as f64 - ink.y() as f64);
+        pangocairo::functions::show_layout(cr, &lay);
+    }
+    // hearts float up while it is petted
+    if let Some(t) = pet_t.filter(|_| petted) {
+        for i in 0..3 {
+            let ph = (t * 0.8 + i as f64 / 3.0).fract();
+            let hx2 = w / 2.0 + [-13.0, 12.0, -2.0][i] + (ph * 9.0 + i as f64).sin() * 2.5;
+            let hy2 = hy + 4.0 - ph * (hh * 0.6 + PAD as f64 - 4.0);
+            heart(cr, hx2, hy2, 3.2 + ph * 1.2);
+            cr.set_source_rgba(1.0, 0.42, 0.62, (1.0 - ph).min(ph * 4.0).min(1.0));
+            let _ = cr.fill();
+        }
+    }
 
-    // arms: angle from hanging straight down, outwards
-    let (left, right) = if held {
-        // held up in the air: both arms up, flailing a little
+    // arms: angle from hanging straight down, outwards (more than PI: up and inwards)
+    let (left, right) = if held || flying {
+        // held up in the air (or flying): both arms up, flailing a little
         let f = (now_secs() * 18.0).sin() * 0.25;
         (2.2 + f, 2.2 - f)
     } else if hopping {
@@ -1823,21 +2337,84 @@ fn dock_draw(st: &S, cr: &cairo::Context) {
         (0.15 + sw, 0.3 - sw)
     } else if asleep {
         (0.05, 0.05)
+    } else if petted {
+        (0.9, 0.9)
     } else {
-        (0.18, 0.18)
+        match pose_now {
+            Idle::Sit => (0.55, 0.55),
+            Idle::Stretch => (0.18 + 2.8 * stretch_up, 0.18 + 2.8 * stretch_up),
+            // one hand wipes its screen, back and forth
+            Idle::Polish => {
+                let wipe = 3.55 + (idle_t * 12.0).sin() * 0.3;
+                if dir > 0.0 { (0.2, wipe) } else { (wipe, 0.2) }
+            }
+            // a hand over its mouth
+            Idle::Yawn => {
+                let up = (idle_t / 2.2 * PI).sin().max(0.0);
+                if dir > 0.0 { (0.18, 0.18 + 3.4 * up) } else { (0.18 + 3.4 * up, 0.18) }
+            }
+            _ => (0.18, 0.18),
+        }
     };
     let right = if umbrella { UMBRELLA_ARM } else { right };
     cr.set_line_cap(cairo::LineCap::Round);
     cr.set_line_width(3.2);
     cr.set_source_rgba(0.34, 0.34, 0.38, 1.0);
-    for (side, a) in [(-1.0, left), (1.0, right)] {
-        let (sx, sy) = (w / 2.0 + side * 12.5, by + 3.0);
-        cr.move_to(sx, sy);
-        cr.line_to(sx + side * a.sin() * 9.0, sy + a.cos() * 9.0);
-        let _ = cr.stroke();
+    if pose_now == Idle::Phone && resting && !umbrella {
+        // both hands hold a little screen in front of it
+        let (px, py) = (w / 2.0 + dir * 2.0, by + 1.0);
+        for side in [-1.0, 1.0] {
+            cr.move_to(w / 2.0 + side * 12.5, by + 3.0);
+            cr.line_to(px + side * 5.0, py + 7.0);
+            let _ = cr.stroke();
+        }
+        rounded(cr, px - 5.0, py - 2.0, 10.0, 13.0, 2.5);
+        cr.set_source_rgba(0.12, 0.12, 0.14, 1.0);
+        let _ = cr.fill();
+        rounded(cr, px - 3.8, py - 0.8, 7.6, 10.6, 1.5);
+        cr.set_source_rgba(col.0, col.1, col.2, 0.85);
+        let _ = cr.fill();
+    } else {
+        for (side, a) in [(-1.0, left), (1.0, right)] {
+            let (sx, sy) = (w / 2.0 + side * 12.5, by + 3.0);
+            cr.move_to(sx, sy);
+            cr.line_to(sx + side * a.sin() * 9.0, sy + a.cos() * 9.0);
+            let _ = cr.stroke();
+        }
     }
     cr.set_line_cap(cairo::LineCap::Butt);
+    // a sparkle when the screen is clean
+    if pose_now == Idle::Polish && idle_t > 1.8 {
+        let a = ((2.4 - idle_t) / 0.6).clamp(0.0, 1.0);
+        let (sx, sy) = (hx + hw - 6.0, hy + 4.0);
+        cr.set_source_rgba(1.0, 1.0, 1.0, a);
+        cr.set_line_width(1.2);
+        cr.move_to(sx - 3.5, sy);
+        cr.line_to(sx + 3.5, sy);
+        cr.move_to(sx, sy - 3.5);
+        cr.line_to(sx, sy + 3.5);
+        let _ = cr.stroke();
+    }
     let _ = cr.restore();
+    // confetti falls around it (your birthday)
+    if let Some(t) = v.confetti_t {
+        let colors = [(1.0, 0.42, 0.42), (0.96, 0.72, 0.24), (0.07, 0.72, 0.53), (0.40, 0.72, 1.0), (0.70, 0.52, 1.0)];
+        for i in 0..18 {
+            let fi = i as f64;
+            let x0 = (fi * 37.0) % w;
+            let fall = (t * (22.0 + (fi * 13.0) % 18.0) + fi * 9.0) % (h + PAD as f64);
+            let y0 = fall - PAD as f64;
+            let c = colors[i % colors.len()];
+            let fade = (1.0 - t / CONFETTI_SECS).clamp(0.0, 1.0);
+            let _ = cr.save();
+            cr.translate(x0 + (t * 3.0 + fi).sin() * 3.0, y0);
+            cr.rotate(t * 4.0 + fi);
+            cr.rectangle(-1.5, -0.8, 3.0, 1.6);
+            cr.set_source_rgba(c.0, c.1, c.2, fade);
+            let _ = cr.fill();
+            let _ = cr.restore();
+        }
+    }
 }
 
 /// An umbrella held at `hand` (the right hand), its canopy over the head.
@@ -1909,4 +2486,423 @@ mod tests {
             assert!(r <= 1.0 && g <= 1.0 && b <= 1.0);
         }
     }
+}
+
+/// `dynamic-island --portrait FILE [SCALE] [wave|sleep]`: Shell Bot drawn large,
+/// on a transparent background, for the README and social previews.
+pub fn portrait(st: &S, path: &str, scale: f64, kind: &str) -> Result<(), String> {
+    let pad = 6.0;
+    let top = PAD as f64; // room for a party hat or what it carries
+    let (w, h) = (BOT_W as f64 + 2.0 * pad, BOT_H as f64 + top + pad);
+    let surf = cairo::ImageSurface::create(cairo::Format::ARgb32, (w * scale).ceil() as i32, (h * scale).ceil() as i32).map_err(|e| e.to_string())?;
+    let cr = cairo::Context::new(&surf).map_err(|e| e.to_string())?;
+    cr.scale(scale, scale);
+    cr.translate(pad, top);
+    if kind == "sleep" {
+        st.borrow_mut().robot.force = Some((Mood::Asleep, Instant::now() + Duration::from_secs(60)));
+    }
+    let mut v = BotView::still(BOT_W as f64 / 2.0, BOT_H as f64);
+    match kind {
+        // the arm is up, about a third of the way into a wave
+        "wave" => v.wave_at = Some(Instant::now() - Duration::from_millis(120)),
+        "pet" => v.pet_t = Some(0.55),
+        "rain" => st.borrow_mut().robot.rain_until = Some(Instant::now() + Duration::from_secs(60)),
+        "dance" => v.dancing = true,
+        "party" => {
+            v.party = true;
+            v.wave_at = Some(Instant::now() - Duration::from_millis(120));
+        }
+        "fly" => {
+            v.fly = true;
+            v.gait = Gait::Fly { x0: 0.0, x1: 0.0, from: 0.0, to: 0.0, at: Instant::now(), secs: 1.0 };
+        }
+        n => {
+            if let Some(i) = Idle::from_name(n) {
+                v.idle = i;
+                v.idle_t = i.secs().map_or(0.0, |s| s * 0.45);
+            }
+            if let Some(item) = n.strip_prefix("carry:") {
+                v.carry = Some(item.to_string());
+            }
+        }
+    }
+    draw_bot(&cr, &st.borrow(), &v);
+    drop(cr);
+    let pb = gdk::pixbuf_get_from_surface(&surf, 0, 0, surf.width(), surf.height()).ok_or("cannot read the drawing")?;
+    pb.savev(path, "png", &[]).map_err(|e| e.to_string())
+}
+
+// ------------------------------------------------------------------ petting
+/// The pointer moved over the walker with no button down. True when that turns
+/// into petting: four changes of direction over its head within 1.6 s.
+fn rub(px: f64, py: f64) -> bool {
+    DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut() else { return false };
+        // its head is the top 30 px of the robot; a drag or a fall is no petting
+        let head = py <= d.feet - 20.0 && py >= d.feet - BOT_H as f64 - 4.0;
+        if !head || !matches!(d.gait, Gait::Rest | Gait::Walk) || d.trip != Trip::Home {
+            d.rub = None;
+            return false;
+        }
+        let now = Instant::now();
+        let mut r = match d.rub {
+            Some(r) if r.since.elapsed() < Duration::from_millis(1600) => r,
+            _ => Rub { last_x: px, dir: 0.0, flips: 0, since: now },
+        };
+        let dx = px - r.last_x;
+        if dx.abs() >= 3.0 {
+            let dir = dx.signum();
+            if r.dir != 0.0 && dir != r.dir {
+                r.flips += 1;
+            }
+            r.dir = dir;
+            r.last_x = px;
+        }
+        if d.petted() {
+            // going on: each change of direction keeps it happy a little longer
+            if r.flips >= 1 {
+                d.pet_until = now + Duration::from_millis(1300);
+                r = Rub { last_x: px, dir: r.dir, flips: 0, since: now };
+            }
+            d.rub = Some(r);
+            return false;
+        }
+        if r.flips >= 4 {
+            d.rub = Some(Rub { last_x: px, dir: r.dir, flips: 0, since: now });
+            d.pet_at = Some(now);
+            d.pet_until = now + Duration::from_millis(1300);
+            return true;
+        }
+        d.rub = Some(r);
+        false
+    })
+}
+
+/// Petting began: it stops, wiggles and smiles (the island robot smiles too).
+fn pet_start(st: &S) {
+    DOCK.with(|d| {
+        if let Some(d) = d.borrow_mut().as_mut() {
+            if d.gait == Gait::Walk {
+                d.gait = Gait::Rest;
+            }
+            d.set_idle(Idle::Stand);
+            d.until = d.until.max(Instant::now() + Duration::from_secs(6));
+        }
+    });
+    {
+        let mut s = st.borrow_mut();
+        s.robot.asleep_since = None;
+        s.robot.last_move = Instant::now();
+        s.robot.play(Act::Happy);
+    }
+    crate::buddy::count("pets", 1);
+    if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
+        kick(st, &win);
+    }
+    walk_kick(st);
+}
+
+/// After a good petting it says something sweet (now and then, not every time).
+fn pet_line(st: &S) {
+    let line = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let d = b.as_mut()?;
+        if d.last_pet_line.map_or(false, |t| t.elapsed() < Duration::from_secs(90)) {
+            return None;
+        }
+        d.last_pet_line = Some(Instant::now());
+        let lines = ["That tickles!", "Hehe, more please", "I like you too", "Bzzt… happy beeps", "Aww, thanks"];
+        Some(lines[(d.rand() * lines.len() as f64) as usize % lines.len()])
+    });
+    let s = st.borrow();
+    if let Some(l) = line.filter(|_| s.cfg.robot_talks) {
+        say(l, 3.0);
+    }
+}
+
+/// `--robot sit|phone|polish|stretch|yawn|pet`: the walker does it now.
+pub fn walker_show(st: &S, name: &str) -> bool {
+    let shown = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut().filter(|d| d.shown) else { return false };
+        if !matches!(d.gait, Gait::Rest | Gait::Walk) {
+            return false;
+        }
+        d.gait = Gait::Rest;
+        d.until = Instant::now() + Duration::from_secs(12);
+        if name == "pet" {
+            let now = Instant::now();
+            d.pet_at = Some(now);
+            d.pet_until = now + Duration::from_secs(3);
+        } else if let Some(i) = Idle::from_name(name) {
+            d.set_idle(i);
+        } else {
+            return false;
+        }
+        d.win.queue_draw();
+        true
+    });
+    if shown {
+        if name == "pet" {
+            pet_start(st);
+        } else {
+            walk_kick(st);
+        }
+    }
+    shown
+}
+
+// ------------------------------------------------------------------ trips while you focus
+/// Where a trip walks to: just off the screen, or back in from its side.
+fn trip_target(t: Trip, side: f64, width: f64) -> f64 {
+    match (t, side < 0.0) {
+        (Trip::Leaving, true) => -40.0,
+        (Trip::Leaving, false) => width + 40.0,
+        (_, true) => 150.0,
+        (_, false) => width - 150.0,
+    }
+}
+
+/// A focus session started: it says good luck and walks off the screen (the nearer side).
+pub fn trip_leave(st: &S) {
+    if !st.borrow().cfg.adventures {
+        return;
+    }
+    let left = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut().filter(|d| d.shown && d.trip == Trip::Home) else { return false };
+        if !matches!(d.gait, Gait::Rest | Gait::Walk) {
+            return false;
+        }
+        if d.perch.take().is_some() {
+            // down from the window first
+            d.gait = Gait::Fall { vy: 0.0, from: d.feet };
+        }
+        d.trip = Trip::Leaving;
+        d.trip_side = if d.x < d.width / 2.0 { -1.0 } else { 1.0 };
+        d.dir = d.trip_side;
+        d.target = trip_target(Trip::Leaving, d.trip_side, d.width);
+        d.carry = None;
+        d.carry_until = None;
+        d.pet_at = None;
+        d.set_idle(Idle::Stand);
+        if !matches!(d.gait, Gait::Fall { .. }) {
+            d.gait = Gait::Walk;
+        }
+        true
+    });
+    if left {
+        let s = st.borrow();
+        if s.cfg.robot_talks {
+            say(&with_name("Good luck! I'll go exploring", &s.cfg.user_name), 3.5);
+        }
+        drop(s);
+        walk_kick(st);
+    }
+}
+
+/// The focus session ended (`done`: it ran to the end). It comes back, with
+/// something it found if the session was finished.
+pub fn trip_home(st: &S, done: bool) {
+    let r = DOCK.with(|d| d.borrow_mut().as_mut().map(|d| d.rand())).unwrap_or(0.5);
+    let back = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut() else { return false };
+        match d.trip {
+            Trip::Leaving => {
+                // it had not left yet: it just turns around
+                d.trip = Trip::Home;
+                d.gait = Gait::Rest;
+                d.until = Instant::now() + Duration::from_secs(3);
+                false
+            }
+            Trip::Away => {
+                d.trip = Trip::Back;
+                d.found = done.then(|| buddy::pick(r));
+                d.carry = d.found.map(|f| f.0.to_string());
+                d.x = if d.trip_side < 0.0 { -24.0 } else { d.width + 24.0 };
+                d.feet = d.floor;
+                d.dir = -d.trip_side;
+                d.target = trip_target(Trip::Back, d.trip_side, d.width);
+                d.set_idle(Idle::Stand);
+                d.gait = Gait::Walk;
+                d.place();
+                if d.shown {
+                    d.win.show_all();
+                }
+                d.win.queue_draw();
+                true
+            }
+            _ => false,
+        }
+    });
+    if back {
+        walk_kick(st);
+    }
+}
+
+/// Home again: it shows what it found (kept in its collection) or says it is back.
+fn trip_over(st: &S, found: Option<(&'static str, &'static str)>) {
+    buddy::count("trips", 1);
+    let talks = st.borrow().cfg.robot_talks;
+    match found {
+        Some((emoji, name)) => {
+            buddy::keep(emoji);
+            if talks {
+                say(&format!("I'm back! I found {name} {emoji}"), 5.0);
+            }
+            if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
+                play(st, &win, Act::Proud);
+            }
+        }
+        None => {
+            if talks {
+                say("Back already? Next time, then", 3.5);
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ your birthday
+/// It wears a party hat all day on your birthday.
+pub fn set_party(on: bool) {
+    DOCK.with(|d| {
+        if let Some(d) = d.borrow_mut().as_mut() {
+            if d.party != on {
+                d.party = on;
+                d.win.queue_draw();
+            }
+        }
+    });
+}
+
+/// The party: confetti around the walker, a wave and the wish.
+pub fn party(st: &S, wish: &str) {
+    let here = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut().filter(|d| d.shown && d.trip != Trip::Away) else { return false };
+        d.party = true;
+        d.confetti_at = Some(Instant::now());
+        if matches!(d.gait, Gait::Walk) {
+            d.gait = Gait::Rest;
+        }
+        d.set_idle(Idle::Stand);
+        d.wave_at = Some(Instant::now());
+        d.until = d.until.max(Instant::now() + Duration::from_secs(8));
+        d.win.queue_draw();
+        true
+    });
+    if here {
+        say(wish, 5.0);
+        walk_kick(st);
+    }
+}
+
+// ------------------------------------------------------------------ up on a window
+/// Up on a window: now and then it says so.
+fn climb_line(st: &S) {
+    let line = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let d = b.as_mut()?;
+        if d.last_climb_line.map_or(false, |t| t.elapsed() < Duration::from_secs(600)) || d.rand() < 0.5 {
+            return None;
+        }
+        d.last_climb_line = Some(Instant::now());
+        let lines = ["Nice view up here!", "I can see everything from here", "Wheee!", "Don't close this one, okay?"];
+        Some(lines[(d.rand() * lines.len() as f64) as usize % lines.len()])
+    });
+    if let Some(l) = line.filter(|_| st.borrow().cfg.robot_talks) {
+        say(l, 3.0);
+    }
+}
+
+/// The windows changed (one moved, closed, or another came over it): a robot
+/// up on a window goes along with it, or falls when its window is gone.
+fn perch_check(st: &S) {
+    let ledges = if st.borrow().cfg.climbs { cover::ledges() } else { Vec::new() };
+    let fell = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut() else { return false };
+        let Some(p) = d.perch else { return false };
+        // the same window, and a part of its top it can stand on (when the
+        // window moved, the robot moves with it: it keeps its place on the window)
+        let flying = matches!(d.gait, Gait::Fly { .. });
+        let x = if let Gait::Fly { x1, .. } = d.gait { x1 } else { d.x };
+        let along = |l: &cover::Ledge| {
+            let same_size = (l.x1 - l.x0 - (p.x1 - p.x0)).abs() < 2.0;
+            if same_size { x + (l.x0 - p.x0) } else { x }
+        };
+        let dx = |l: &cover::Ledge| {
+            let x = along(l);
+            if x < l.x0 { l.x0 - x } else if x > l.x1 { x - l.x1 } else { 0.0 }
+        };
+        let same = ledges.iter().filter(|l| l.win == p.win).min_by(|a, b| dx(a).total_cmp(&dx(b)));
+        match same {
+            Some(l) if dx(l) < 1.0 || (flying && dx(l) < 40.0) => {
+                let nx = along(l).clamp(l.x0, l.x1);
+                let shift = nx - x;
+                d.perch = Some(*l);
+                if let Gait::Fly { x0, from, at, secs, .. } = d.gait {
+                    // it flies to where the window is now
+                    d.gait = Gait::Fly { x0, x1: nx, from, to: l.y, at, secs };
+                } else if matches!(d.gait, Gait::Rest | Gait::Walk) {
+                    d.x = nx;
+                    d.target = (d.target + shift).clamp(l.x0, l.x1);
+                    d.feet = l.y;
+                    d.place();
+                }
+                false
+            }
+            _ => {
+                // its window closed, went away or something covers it: it falls
+                d.perch = None;
+                if matches!(d.gait, Gait::Rest | Gait::Walk | Gait::Fly { .. }) {
+                    d.set_idle(Idle::Stand);
+                    d.gait = Gait::Fall { vy: 0.0, from: d.feet };
+                    return true;
+                }
+                false
+            }
+        }
+    });
+    if fell {
+        if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
+            st.borrow_mut().robot.play_for(Act::Surprised, 1.5);
+            kick(st, &win);
+        }
+        if st.borrow().cfg.robot_talks {
+            say("Whoa!", 1.6);
+        }
+        walk_kick(st);
+    }
+}
+
+/// `--robot climb`: it flies up onto the nearest window now.
+fn climb_now(st: &S) -> bool {
+    let ledges = cover::ledges();
+    let went = DOCK.with(|d| {
+        let mut b = d.borrow_mut();
+        let Some(d) = b.as_mut().filter(|d| d.shown && d.trip == Trip::Home && matches!(d.gait, Gait::Rest | Gait::Walk)) else { return false };
+        let near = |l: &cover::Ledge| (d.x.clamp(l.x0, l.x1) - d.x).abs() + (l.y - d.feet).abs() * 0.3;
+        let Some(l) = ledges.iter().filter(|l| Some(l.win) != d.perch.map(|p| p.win)).min_by(|a, b| near(a).total_cmp(&near(b))).copied() else { return false };
+        let x1 = landing(&l, d.x);
+        let secs = (((x1 - d.x).powi(2) + (l.y - d.feet).powi(2)).sqrt() / 240.0).clamp(1.0, 2.8);
+        d.dir = if x1 < d.x { -1.0 } else { 1.0 };
+        d.perch = Some(l);
+        d.set_idle(Idle::Stand);
+        d.gait = Gait::Fly { x0: d.x, x1, from: d.feet, to: l.y, at: Instant::now(), secs };
+        true
+    });
+    if went {
+        walk_kick(st);
+    }
+    went
+}
+
+/// Where on a window's top it lands: near where it is, but clear of the
+/// window buttons on the left.
+fn landing(l: &cover::Ledge, x: f64) -> f64 {
+    let (a, b) = (l.x0 + 70.0, l.x1 - 30.0);
+    if a < b { x.clamp(a, b) } else { (l.x0 + l.x1) / 2.0 }
 }

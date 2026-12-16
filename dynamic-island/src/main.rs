@@ -13,6 +13,7 @@
 //! files and pictures out of it to anywhere.
 //! Settings: ~/.config/macbar/island.json, reloaded live.
 
+mod buddy;
 mod calc;
 mod care;
 mod cover;
@@ -28,7 +29,7 @@ use gtk::gdk_pixbuf::{InterpType, Pixbuf, PixbufLoader};
 use gtk::glib::{self, ControlFlow, Propagation, ToVariant, Variant, VariantDict, VariantTy};
 use gtk::prelude::*;
 use gtk::{cairo, gdk, gio, pango};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::io::{BufRead, BufReader};
@@ -132,6 +133,17 @@ pub(crate) struct Cfg {
     focus_minutes: u32,
     /// auto (a notch while a window is under it), always or never.
     notch: String,
+    /// The robot's name, and what it calls you ("" : no name).
+    pub bot_name: String,
+    pub user_name: String,
+    /// Stand up and stretch every this many minutes (0: off).
+    pub stand_every: u32,
+    /// Your birthday, MM-DD ("" : none).
+    pub birthday: String,
+    /// During a focus session Shell Bot goes exploring and brings something back.
+    pub adventures: bool,
+    /// Shell Bot climbs onto windows and walks along their tops.
+    pub climbs: bool,
 }
 
 impl Cfg {
@@ -159,6 +171,12 @@ impl Cfg {
             reminder_sound: true,
             focus_minutes: 25,
             notch: "auto".into(),
+            bot_name: "Shell Bot".into(),
+            user_name: String::new(),
+            stand_every: 60,
+            birthday: String::new(),
+            adventures: true,
+            climbs: true,
         };
         if let Ok(v) = std::fs::read_to_string(conf_path())
             .map_err(|_| ())
@@ -190,6 +208,15 @@ impl Cfg {
             c.reminder_sound = b("reminder_sound", true);
             c.focus_minutes = n("focus_minutes", 25).clamp(5, 120) as u32;
             c.notch = st("notch", "auto");
+            c.bot_name = st("bot_name", "Shell Bot").trim().chars().take(24).collect();
+            if c.bot_name.is_empty() {
+                c.bot_name = "Shell Bot".into();
+            }
+            c.user_name = st("user_name", "").trim().chars().take(24).collect();
+            c.stand_every = n("stand_every", 60).min(240) as u32;
+            c.birthday = valid_birthday(&st("birthday", ""));
+            c.adventures = b("adventures", true);
+            c.climbs = b("climbs", true);
             if let Some(ev) = v.get("events").and_then(|e| e.as_object()) {
                 for (k, x) in ev {
                     if let Some(on) = x.as_bool() {
@@ -912,6 +939,16 @@ pub(crate) fn timer_changed(st: &S, win: &gtk::Window) {
             }
         });
     }
+    // Shell Bot goes exploring while you focus, and comes back when it ends
+    let (focus_on, idle) = {
+        let s = st.borrow();
+        (s.clock.focus && s.clock.running(), !s.clock.live())
+    };
+    if focus_on {
+        robot::trip_leave(st);
+    } else if idle {
+        robot::trip_home(st, false);
+    }
     set_target(st, win);
     start_wave(st, win);
     redraw(win);
@@ -940,6 +977,8 @@ fn timer_done(st: &S, win: &gtk::Window) {
 
 /// The end of a focus session: the robot is proud, and says what waited.
 fn focus_done(st: &S, win: &gtk::Window, held: u32) {
+    buddy::count("focus", 1);
+    robot::trip_home(st, true);
     let sound = "/usr/share/sounds/freedesktop/stereo/complete.oga";
     if let Ok(mut c) = Command::new("paplay").arg(sound).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
         std::thread::spawn(move || {
@@ -1906,7 +1945,20 @@ fn main() {
         }
         return;
     }
-    let Some(_lock) = single_instance() else { return }; // already running
+    // --portrait FILE [SCALE] [wave|sleep]: draw Shell Bot into a PNG and quit
+    let portrait = args.iter().position(|a| a == "--portrait").map(|i| {
+        let path = args.get(i + 1).cloned().unwrap_or_else(|| "shell-bot.png".into());
+        let scale = args.get(i + 2).and_then(|v| v.parse::<f64>().ok()).unwrap_or(8.0).clamp(1.0, 64.0);
+        (path, scale, args.get(i + 3).cloned().unwrap_or_default())
+    });
+    let _lock = if portrait.is_some() {
+        None
+    } else {
+        match single_instance() {
+            Some(l) => Some(l),
+            None => return, // already running
+        }
+    };
     if gtk::init().is_err() {
         eprintln!("dynamic-island: cannot open the display");
         std::process::exit(1);
@@ -1971,6 +2023,13 @@ fn main() {
         care: care::Care::load(),
         focus_held: 0,
     }));
+    if let Some((path, scale, kind)) = portrait {
+        if let Err(e) = robot::portrait(&st, &path, scale, &kind) {
+            eprintln!("dynamic-island: {path}: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
 
     {
         let (st2, w2) = (st.clone(), win.clone());
@@ -2233,4 +2292,42 @@ fn report_counts() {
         eprintln!("dynamic-island: per 10 s: tick {} draw {} live {} robot {} dock {} xev {} xprop {} xstruct {} look {}", v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]);
         ControlFlow::Continue
     });
+}
+
+/// A birthday as MM-DD ("3-7", "03-07" and "03/07" are fine), or "" if it is not a date.
+pub(crate) fn valid_birthday(s: &str) -> String {
+    let parts: Vec<u32> = s.trim().split(['-', '/', '.']).filter_map(|p| p.trim().parse().ok()).collect();
+    match parts[..] {
+        [m, d] if (1..=12).contains(&m) && (1..=31).contains(&d) => format!("{m:02}-{d:02}"),
+        _ => String::new(),
+    }
+}
+
+/// "Good morning" + ", Mia" + "!" — the name only if one is set.
+pub(crate) fn with_name(line: &str, name: &str) -> String {
+    let (body, end) = match line.chars().last() {
+        Some(c @ ('!' | '?' | '.')) => (&line[..line.len() - 1], c.to_string()),
+        _ => (line, String::new()),
+    };
+    if name.is_empty() {
+        line.to_string()
+    } else {
+        format!("{body}, {name}{end}")
+    }
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::*;
+
+    #[test]
+    fn names_and_birthdays() {
+        assert_eq!(with_name("Good morning!", "Mia"), "Good morning, Mia!");
+        assert_eq!(with_name("Good morning!", ""), "Good morning!");
+        assert_eq!(with_name("Still up? It's late", "Mia"), "Still up? It's late, Mia");
+        assert_eq!(valid_birthday("3-7"), "03-07");
+        assert_eq!(valid_birthday("12/31"), "12-31");
+        assert_eq!(valid_birthday("13-01"), "");
+        assert_eq!(valid_birthday(""), "");
+    }
 }

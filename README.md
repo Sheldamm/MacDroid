@@ -1,6 +1,8 @@
+<p align="center"><img src="screenshots/shell-bot.png" width="150" alt="Shell Bot, the MacDroid robot, waving hello"></p>
+
 # MacDroid
 
-**Your Android device, with a Mac-style desktop.**
+**Your Android device, with a Mac-style desktop, and Shell Bot, a little robot that lives on it.**
 
 A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. You get a menu bar, a dock, Spotlight, an app grid and a Dynamic Island. It is made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android), and it works on a normal Debian XFCE install too.
 
@@ -19,7 +21,8 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 - **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
 - **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
 - **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
-- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar. **Shell Bot**, a little robot, lives in it and walks along the bottom of the screen.
+- **Shell Bot, a desktop buddy.** A little robot that walks along your screen, climbs onto your windows, likes to be petted and brings back souvenirs while you focus. [Meet it ↓](#meet-shell-bot)
+- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar.
 - **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
 - **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
 - **Its own look.** MacDroid draws its own theme: squircle window buttons shaped like Shell Bot's eyes, a teal accent, a frosted dock and two wallpapers, in light and dark. Prefer WhiteSur? Use `--theme=whitesur`.
@@ -34,25 +37,36 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and walks along the bottom of your screen.
 
 - **Walks and hops.** It strolls along the floor and jumps up onto the dock and back down.
+- **Climbs onto your windows.** Now and then it flies up onto a window's title bar, walks along it and sometimes falls asleep there. Move the window and it rides along; close it and it falls off.
+- **Likes to be petted.** Rub the pointer back and forth over its head: hearts float up and it smiles.
+- **Never stands still the same way.** It sits down, checks its little screen, wipes its face, stretches and yawns.
+- **Goes exploring while you focus.** Start a Focus session and it walks off the screen. When the session ends it comes back with something it found: a shiny bolt, a seashell, a rubber duck… 24 things to collect on its shelf.
+- **Knows your name.** Call it what you like, and it calls you by yours: "Good morning, Mia!"
 - **Talks.** Notifications and reminders come out of it in a speech bubble.
-- **Picks up and drops.** Drag it anywhere. Let go and it falls down; from high up it lands dizzy.
+- **Picks up and drops.** Drag it anywhere. Let go and it falls down; drop it over a window and it lands on top.
 - **Reacts.** It looks at your pointer, waves when you come close, dances to music, sweats when the CPU is hot and falls asleep at night.
-- **Says hello.** "Good morning!" the first time you are back in the morning, "Welcome back!" after a break.
-- **Knows the weather.** It holds an umbrella when it rains.
-- **Looks after you.** Water and eye-break reminders, and a 25-minute Focus mode.
-- **Light.** About 1% of one CPU core on a phone, written in Rust.
+- **Looks after you.** Water, eye-break and stand-up reminders, and a 25-minute Focus mode. On your birthday it wears a party hat.
+- **Light.** About 1% of one CPU core on a phone, written in Rust. It hears window changes from the X server; it does not poll.
 
 <br clear="right">
+
+| Up on a window: it flies there, and falls when the window goes | Pet it |
+|---|---|
+| ![Shell Bot flies up onto a text editor's title bar with a spinning antenna, stands there, then falls with a "Whoa!" when the window is minimized](screenshots/shell-bot-climb.gif) | ![The pointer rubs Shell Bot's head: hearts float up, it blushes with happy eyes, then says "I like you too"](screenshots/shell-bot-pet.gif) |
 
 **Twelve faces in the island**
 
 ![Shell Bot's faces in the Dynamic Island: happy, surprised, giggle, dizzy, shy, proud, sleep, music, hot, yawn, focus and charged](screenshots/shell-bot-expressions.png)
 
-**At the bottom of the screen:** an umbrella in the rain, dancing to music, asleep
+**At the bottom of the screen**
 
-![Shell Bot holding a red umbrella, dancing with happy eyes, and asleep with z's](screenshots/shell-bot-poses.png)
+![Twelve Shell Bot poses: sits down, checks its screen, wipes its face, stretches, yawns, being petted, umbrella in the rain, dances to music, flies onto windows, brings back a find, your birthday, asleep](screenshots/shell-bot-poses.png)
 
-Try any face from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy`.
+**Its shelf.** Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
+
+![The Health tab with Shell Bot's shelf: 14 of 24 finds, such as a bolt, a paperclip, a cookie, a rubber duck and a star, and counts of time together, focus sessions, pets, glasses of water and breaks](screenshots/shell-bot-shelf.png)
+
+Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy` (also `pet`, `sit`, `climb`, `trip`, `back`, `birthday`, `stand`). Draw Shell Bot into a picture with `dynamic-island --portrait shell-bot.png 8 wave`.
 
 ## The Dynamic Island
 
@@ -62,7 +76,7 @@ Try any face from **Dynamic Island Settings › Shell Bot › Try an expression*
 
 ![The Dynamic Island dashboard: clock and weather, calendar, media, quick toggles and CPU, memory and disk rings](screenshots/island-dashboard.png)
 
-<img src="screenshots/island-settings.png" alt="Dynamic Island Settings window with the Shell Bot section" width="420" align="right">
+<img src="screenshots/island-settings.png" alt="Dynamic Island Settings window with the Shell Bot section: its name, what it calls you, and its switches" width="420" align="right">
 
 - **Notifications, media, timers and banners** for copy, screenshot and Wi-Fi.
 - **A notch.** Over a maximized or tiled window it moves up into the menu bar, so it never covers your tabs.

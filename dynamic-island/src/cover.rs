@@ -128,6 +128,60 @@ thread_local! {
     static ON_CHANGE: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
     /// (a window under the island, the top window fills the screen), as last seen
     static COVERED: Cell<Option<(bool, bool)>> = const { Cell::new(None) };
+    /// The tops of windows that show, where the walking robot may stand
+    static LEDGES: RefCell<Vec<Ledge>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The visible part of a window's top edge (its title bar), in screen points.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Ledge {
+    pub win: u64,
+    pub y: f64,
+    pub x0: f64,
+    pub x1: f64,
+}
+
+/// Room the robot needs over a ledge, and the narrowest ledge it stands on.
+const ROOM: f64 = 64.0;
+const NARROW: f64 = 70.0;
+
+/// The parts of each window's top edge that nothing covers, bottom window first.
+/// `rects` are (window, left, top, right, bottom), bottom to top; `bar` is the
+/// menu bar's bottom (a window right under it has no room over it).
+pub fn ledges_of(rects: &[(u64, f64, f64, f64, f64)], bar: f64, width: f64) -> Vec<Ledge> {
+    let mut out = Vec::new();
+    for (i, &(w, x0, y0, x1, _)) in rects.iter().enumerate() {
+        if y0 < bar + ROOM {
+            continue; // maximized, or too high up
+        }
+        let mut segs = vec![(x0.max(0.0) + 14.0, x1.min(width) - 14.0)];
+        // windows above it hide parts of its top (and the room over it)
+        for &(_, a0, b0, a1, b1) in &rects[i + 1..] {
+            if b0 < y0 + 6.0 && b1 > y0 - ROOM + 10.0 {
+                let (c0, c1) = (a0 - 24.0, a1 + 24.0);
+                segs = segs
+                    .into_iter()
+                    .flat_map(|(s0, s1)| {
+                        let mut v = Vec::new();
+                        if c0 > s0 {
+                            v.push((s0, c0.min(s1)));
+                        }
+                        if c1 < s1 {
+                            v.push((c1.max(s0), s1));
+                        }
+                        v
+                    })
+                    .collect();
+            }
+        }
+        out.extend(segs.into_iter().filter(|(s0, s1)| s1 - s0 >= NARROW).map(|(s0, s1)| Ledge { win: w, y: y0, x0: s0, x1: s1 }));
+    }
+    out
+}
+
+/// Where the walking robot may stand now.
+pub fn ledges() -> Vec<Ledge> {
+    LEDGES.with(|l| l.borrow().clone())
 }
 
 impl Watch {
@@ -170,7 +224,7 @@ impl Watch {
 
     /// What the windows on this workspace do: (one reaches under the island,
     /// the top one fills the whole screen).
-    fn look_at_windows(&mut self) -> (bool, bool) {
+    fn look_at_windows(&mut self) -> ((bool, bool), Vec<Ledge>) {
         let list = self.longs(self.root, self.atoms.stacking, XA_WINDOW).unwrap_or_default();
         let now: HashSet<Window> = list.iter().copied().collect();
         for w in now.difference(&self.clients).copied().collect::<Vec<_>>() {
@@ -190,21 +244,25 @@ impl Watch {
         self.clients = now;
         let current = self.longs(self.root, self.atoms.current, XA_CARDINAL).and_then(|v| v.first().copied()).unwrap_or(0);
         // the menu bar's bottom: windows are kept below it
-        let bar = self.longs(self.root, self.atoms.workarea, XA_CARDINAL).and_then(|v| v.get(1).copied()).unwrap_or(0) as f64;
+        // (X counts device pixels; GTK, and the island's zone, count points)
+        let k = scale();
+        let bar = self.longs(self.root, self.atoms.workarea, XA_CARDINAL).and_then(|v| v.get(1).copied()).unwrap_or(0) as f64 / k;
         let mut ra: XWindowAttributes = unsafe { std::mem::zeroed() };
         unsafe { XGetWindowAttributes(self.x, self.root, &mut ra) };
-        let (sw, sh) = (ra.width as f64, ra.height as f64);
+        let (sw, sh) = (ra.width as f64 / k, ra.height as f64 / k);
+        let mut rects = Vec::new();
         let (left, right, bottom) = self.zone;
         let mut under = false;
         let mut full = false;
         // bottom to top: the last one seen is the top window
         for &w in &list {
-            let Some((x0, y0, x1, y1)) = self.shown_rect(w, current) else { continue };
+            let Some((x0, y0, x1, y1)) = self.shown_rect(w, current).map(|r| (r.0 / k, r.1 / k, r.2 / k, r.3 / k)) else { continue };
+            rects.push((w as u64, x0, y0, x1, y1));
             // its top is under the island, and it spans the island's place
             under |= y0 < bottom.max(bar + 1.0) && x0 < right && x1 > left;
             full = x0 <= 0.5 && y0 <= 0.5 && x1 >= sw - 0.5 && y1 >= sh - 0.5;
         }
-        (under, full)
+        ((under, full), ledges_of(&rects, bar, sw))
     }
 
     /// Where an app window on this workspace shows on the screen (left, top,
@@ -243,6 +301,12 @@ impl Watch {
             y + wh - side(&g, 3) + side(&f, 3),
         ))
     }
+}
+
+/// Device pixels per point.
+fn scale() -> f64 {
+    use gtk::gdk::prelude::MonitorExt;
+    gtk::gdk::Display::default().and_then(|d| d.monitor(0)).map_or(1, |m| m.scale_factor()).max(1) as f64
 }
 
 /// Start watching. `zone` is where the floating island sits on the screen
@@ -351,12 +415,38 @@ fn look() {
         unsafe { gdk_x11_display_error_trap_pop_ignored(w.gdk) };
         Some(v)
     });
-    let Some(now) = now else { return };
-    if COVERED.with(|c| c.replace(Some(now))) != Some(now) {
+    let Some((now, ledges)) = now else { return };
+    let moved = LEDGES.with(|l| std::mem::replace(&mut *l.borrow_mut(), ledges.clone()) != ledges);
+    if COVERED.with(|c| c.replace(Some(now))) != Some(now) || moved {
         ON_CHANGE.with(|c| {
             if let Some(f) = c.borrow().as_ref() {
                 f();
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_on_top_cuts_the_ledge() {
+        // a wide window at y 300, a smaller one over its middle
+        let l = ledges_of(&[(1, 100.0, 300.0, 900.0, 700.0), (2, 400.0, 250.0, 600.0, 650.0)], 30.0, 1200.0);
+        assert_eq!(l.len(), 3, "{l:?}"); // left part, right part, and the top window's own
+        assert_eq!((l[0].x0, l[0].x1), (114.0, 376.0));
+        assert_eq!((l[1].x0, l[1].x1), (624.0, 886.0));
+        assert_eq!(l[2].win, 2);
+    }
+
+    #[test]
+    fn no_ledge_under_the_menu_bar_or_far_below_a_window() {
+        // maximized: no room over it
+        assert!(ledges_of(&[(1, 0.0, 30.0, 1200.0, 800.0)], 30.0, 1200.0).is_empty());
+        // a window far below the other one's top does not cut it
+        let l = ledges_of(&[(1, 100.0, 200.0, 900.0, 700.0), (2, 300.0, 400.0, 600.0, 650.0)], 30.0, 1200.0);
+        assert_eq!(l.len(), 2);
+        assert_eq!((l[0].x0, l[0].x1), (114.0, 886.0));
     }
 }

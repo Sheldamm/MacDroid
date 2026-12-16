@@ -45,14 +45,39 @@ When the dashboard has seen rain in the weather, it walks with an umbrella (it u
 the weather the dashboard already fetched: nothing extra goes out). It says good
 morning the first time you are back in the morning, and shows z's while it sleeps.
 
+While it rests it does something: it sits down, looks at a little screen, wipes
+its face, stretches or yawns. Rub the pointer back and forth over its head to pet
+it: hearts float up, it blushes and now and then says something sweet.
+
+It climbs onto windows. Now and then it flies up (its antenna spins) onto the top
+of an app window and walks along it. It only stands where it can be seen: the
+island works out which parts of each window's top no other window covers. Move the
+window and it rides along; when the window closes, is minimized or another window
+comes over it, it falls. Drop it over a window and it lands on top. It knows the
+windows from the same X events the notch uses (no polling).
+
+While a Focus session runs it goes exploring: it walks off the screen and comes
+back when the session ends, carrying something it found (24 things, some rare).
+They go on its shelf (dashboard › Health › Its shelf) with a few counts of your
+time together: minutes, focus sessions, pets, glasses of water and breaks. These
+are kept in `~/.local/share/macbar/shellbot.json`.
+
+Give it a name and tell it yours (Settings › Shell Bot): "Good morning, Mia!".
+
 Health: Shell Bot gets thirsty and reminds you to drink (click the reminder to
-log a glass, with a daily goal), and shows a 20-second eye workout every 20 to
-60 minutes.
+log a glass, with a daily goal), shows a 20-second eye workout every 20 to
+60 minutes, and reminds you to stand up and stretch (it stretches too). On your
+birthday (MM-DD in the settings) it wears a party hat and throws confetti.
 
 Try an expression in the settings window (Shell Bot › Try an expression), or with
 `dynamic-island --robot happy` (also blink, glance, look,
 yawn, stretch, surprised, giggle, dizzy, shy, proud, wakeup, sleepy, sleep, hot,
-tired, focus, music, water, eyebreak, rain).
+tired, focus, music, water, eyebreak, rain; and at the bottom of the screen:
+pet, sit, phone, polish, climb, trip, back, birthday, stand).
+
+`dynamic-island --portrait FILE [SCALE] [KIND]` draws Shell Bot into a PNG
+(KIND: plain, wave, sleep, pet, sit, phone, polish, stretch, yawn, rain, dance,
+fly, party or carry:EMOJI).
 
 It costs little: it looks at the pointer once a second (five times a second while
 the pointer moves), draws frames only while a gesture plays, and repaints only the
@@ -94,10 +119,16 @@ reloads while it runs:
   "robot_reacts": true,
   "dock_robot": true,
   "robot_talks": true,
+  "bot_name": "Shell Bot",
+  "user_name": "",
+  "climbs": true,
+  "adventures": true,
   "water_on": true,
   "water_goal": 8,
   "water_every": 60,
   "eye_break": 30,
+  "stand_every": 60,
+  "birthday": "",
   "reminder_sound": true,
   "focus_minutes": 25,
   "events": { "media": true, "copy": true, "screenshot": true, "wifi": true, "display": true, "volume": true, "notifications": true, "timer": true }
@@ -107,7 +138,7 @@ reloads while it runs:
 `idle`: robot, clock_robot, clock or none. `notch`: auto (when a window is under
 the island), always or never. `eye_color`: white, blue, mint, green, purple,
 pink, orange or yellow. `accessory`: none, glasses, hat or headphones.
-`eye_break`: minutes, 0 for off.
+`eye_break` and `stand_every`: minutes, 0 for off. `birthday`: MM-DD.
 
 Wi-Fi and display banners read small state files written by the companion menu bar
 scripts (`$XDG_RUNTIME_DIR/wifi-state-$USER`, `~/.config/macbar/display.conf`).

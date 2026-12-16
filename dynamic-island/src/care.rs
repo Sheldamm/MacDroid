@@ -13,6 +13,8 @@ pub struct Care {
     day: String,
     next_water: Option<Instant>,
     next_eyes: Option<Instant>,
+    next_stand: Option<Instant>,
+    pub shelf: bool, // the robot card shows its shelf (what it found, your time together)
 }
 
 const WATER_EVERY: [u32; 4] = [30, 45, 60, 90];
@@ -35,7 +37,7 @@ impl Care {
         let v: serde_json::Value = std::fs::read_to_string(water_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
         let day = v.get("day").and_then(|d| d.as_str()).unwrap_or("").to_string();
         let glasses = if day == today() { v.get("glasses").and_then(|g| g.as_u64()).unwrap_or(0) as u32 } else { 0 };
-        Care { glasses, day: today(), next_water: None, next_eyes: None }
+        Care { glasses, day: today(), next_water: None, next_eyes: None, next_stand: None, shelf: false }
     }
 
     fn save(&self) {
@@ -76,7 +78,12 @@ pub fn setup(st: &S, win: &gtk::Window) {
 
 fn check(st: &S, win: &gtk::Window) {
     let now = Instant::now();
-    let (water, eyes) = {
+    // your time together: while it is awake (you are around)
+    if !st.borrow().robot.asleep() {
+        buddy::tick(30);
+    }
+    birthday_check(st, win);
+    let (water, eyes, stand) = {
         let mut guard = st.borrow_mut();
         let s: &mut State = &mut guard;
         s.care.roll_day();
@@ -105,13 +112,73 @@ fn check(st: &S, win: &gtk::Window) {
         } else {
             s.care.next_eyes = None;
         }
-        (water, eyes)
+        // stand up and stretch: not at night
+        let mut stand = false;
+        if c.stand_every > 0 {
+            let due = *s.care.next_stand.get_or_insert(now + Duration::from_secs(c.stand_every as u64 * 60));
+            if now >= due && !quiet && (7..23).contains(&hour()) {
+                stand = true;
+                s.care.next_stand = Some(now + Duration::from_secs(c.stand_every as u64 * 60));
+            }
+        } else {
+            s.care.next_stand = None;
+        }
+        (water, eyes, stand)
     };
     if water {
         remind_water(st, win);
     } else if eyes {
         eye_break(st, win);
+    } else if stand {
+        stand_up(st, win);
     }
+}
+
+/// Time to stand up: the robot stretches, and the walker stretches with you.
+pub fn stand_up(st: &S, win: &gtk::Window) {
+    let sub = {
+        let s = st.borrow();
+        chime(&s);
+        format!("{} stretches too", s.cfg.bot_name)
+    };
+    buddy::count("stand", 1);
+    let mut e = Event::banner("", "Stand up", &sub);
+    e.robot = Some(robot::Act::Stretch);
+    show_event(st, win, e, 8.0);
+    robot::walker_show(st, "stretch");
+}
+
+/// Your birthday (MM-DD in the settings): once that day, a party.
+fn birthday_check(st: &S, win: &gtk::Window) {
+    let on = {
+        let s = st.borrow();
+        let md = glib::DateTime::now_local().ok().and_then(|d| d.format("%m-%d").ok()).map(|g| g.to_string()).unwrap_or_default();
+        !s.cfg.birthday.is_empty() && s.cfg.birthday == md
+    };
+    robot::set_party(on);
+    if !on || st.borrow().robot.asleep() || st.borrow().event.is_some() {
+        return;
+    }
+    let year = today();
+    if buddy::text("birthday_seen") == year {
+        return;
+    }
+    buddy::set_text("birthday_seen", &year);
+    birthday(st, win);
+}
+
+pub fn birthday(st: &S, win: &gtk::Window) {
+    let (title, sub) = {
+        let s = st.borrow();
+        chime(&s);
+        let who = if s.cfg.user_name.is_empty() { String::new() } else { format!(", {}", s.cfg.user_name) };
+        (format!("Happy birthday{who}!"), format!("{} made you a party", s.cfg.bot_name))
+    };
+    let mut e = Event::banner("", &title, &sub);
+    e.robot = Some(robot::Act::Proud);
+    e.ok = true;
+    show_event(st, win, e, 8.0);
+    robot::party(st, &title);
 }
 
 pub fn remind_water(st: &S, win: &gtk::Window) {
@@ -128,6 +195,7 @@ pub fn remind_water(st: &S, win: &gtk::Window) {
 
 pub fn eye_break(st: &S, win: &gtk::Window) {
     chime(&st.borrow());
+    buddy::count("eyes", 1);
     let mut e = Event::banner("", "Rest your eyes", "Follow its eyes, 20 s");
     e.robot = Some(robot::Act::EyeGym);
     show_event(st, win, e, 20.0);
@@ -139,6 +207,9 @@ pub fn glass(st: &S, win: &gtk::Window, delta: i32) {
         let mut s = st.borrow_mut();
         s.care.roll_day();
         s.care.glasses = (s.care.glasses as i32 + delta).clamp(0, 99) as u32;
+        if delta > 0 {
+            buddy::count("water", 1);
+        }
         s.care.save();
         let every = s.cfg.water_every as u64;
         s.care.next_water = Some(Instant::now() + Duration::from_secs(every.max(1) * 60));
@@ -194,13 +265,63 @@ fn mood_text(s: &State) -> &'static str {
 
 #[allow(clippy::too_many_arguments)]
 pub fn health_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, ch: f64, a: f64) {
-    let gap = 12.0;
     let w1 = 236.0;
-    let w2 = (cw - w1 - 2.0 * gap) / 2.0;
-    let blue = (0.40, 0.72, 1.0);
 
-    // the robot: big face, colors and things to wear
+    // the robot: big face, colors and things to wear (or its shelf)
     card(cr, cx, cy, w1, ch, a);
+    if s.care.shelf {
+        shelf(s, cr, cx, cy, w1, ch, a);
+    } else {
+        robot_card(s, cr, cx, cy, w1, a);
+    }
+    health_cards(s, cr, cx, cy, cw, ch, a);
+}
+
+/// Its shelf: what it brought back from its trips, and your time together.
+fn shelf(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, ch: f64, a: f64) {
+    text(cr, &format!("{}'s shelf", s.cfg.bot_name), cx + 16.0, cy + 14.0, w1 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
+    let found = buddy::found();
+    let total = buddy::TREASURES.len();
+    chip(cr, &mut s.hits, "robot:shelf".into(), "Back", cx + w1 - 14.0 - 54.0, cy + 12.0, 54.0, false, WHITE, a);
+    // a grid of six by four: found things, and dim slots for the rest
+    let (cols, cell) = (6usize, (w1 - 28.0) / 6.0);
+    let gy = cy + 40.0;
+    for i in 0..total {
+        let (r, c) = (i / cols, i % cols);
+        let (x, y) = (cx + 14.0 + c as f64 * cell, gy + r as f64 * 30.0);
+        rounded(cr, x + 2.0, y, cell - 4.0, 26.0, 8.0);
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.06 * a);
+        let _ = cr.fill();
+        let (emoji, _, _) = buddy::TREASURES[i];
+        if let Some((_, _, n)) = found.iter().find(|f| f.0 == emoji) {
+            text(cr, emoji, x, y + 3.0, cell, "Noto Color Emoji 11", WHITE, a, pango::Alignment::Center);
+            if *n > 1 {
+                text(cr, &format!("{n}"), x, y + 14.0, cell - 3.0, "Inter Bold 6.5", GRAY, a, pango::Alignment::Right);
+            }
+        } else {
+            text(cr, "?", x, y + 6.0, cell, "Inter Semi-Bold 9", (0.45, 0.45, 0.5), a, pango::Alignment::Center);
+        }
+    }
+    // your time together
+    let rows = [
+        ("Together", buddy::together()),
+        ("Focus sessions", buddy::get("focus").to_string()),
+        ("Pets", buddy::get("pets").to_string()),
+        ("Glasses of water", buddy::get("water").to_string()),
+        ("Breaks taken", (buddy::get("eyes") + buddy::get("stand")).to_string()),
+    ];
+    let mut y = gy + 4.0 * 30.0 + 8.0;
+    for (k, v) in rows {
+        text(cr, k, cx + 16.0, y, w1 - 32.0, "Inter 9", GRAY, a, pango::Alignment::Left);
+        text(cr, &v, cx + 16.0, y, w1 - 32.0, "Inter Semi-Bold 9", WHITE, a, pango::Alignment::Right);
+        y += 19.0;
+    }
+    let since = buddy::since();
+    let foot = if since.is_empty() { format!("{} of {total} found", found.len()) } else { format!("{} of {total} found · friends since {since}", found.len()) };
+    text(cr, &foot, cx, (y + 4.0).min(cy + ch - 22.0), w1, "Inter 8", GRAY, a, pango::Alignment::Center);
+}
+
+fn robot_card(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, a: f64) {
     let (sx, sy, sw, sh) = (cx + 14.0, cy + 14.0, w1 - 28.0, 116.0);
     rounded(cr, sx, sy, sw, sh, 22.0);
     cr.set_source_rgba(0.0, 0.0, 0.0, a);
@@ -233,7 +354,16 @@ pub fn health_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64,
         chip(cr, &mut s.hits, format!("robot:acc:{k}"), l, cx + 14.0 + i as f64 * (cwid + 5.0), y + 30.0, cwid, on, WHITE, a);
     }
     let on = s.cfg.dock_robot;
-    chip(cr, &mut s.hits, "robot:dock".into(), if on { "Shell Bot walks: on" } else { "Shell Bot walks: off" }, cx + 14.0, y + 62.0, w1 - 28.0, on, GREEN, a);
+    let half = (w1 - 28.0 - 5.0) / 2.0;
+    chip(cr, &mut s.hits, "robot:dock".into(), if on { "Walks: on" } else { "Walks: off" }, cx + 14.0, y + 62.0, half, on, GREEN, a);
+    chip(cr, &mut s.hits, "robot:shelf".into(), "Its shelf", cx + 19.0 + half, y + 62.0, half, false, WHITE, a);
+}
+
+fn health_cards(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, ch: f64, a: f64) {
+    let gap = 12.0;
+    let w1 = 236.0;
+    let w2 = (cw - w1 - 2.0 * gap) / 2.0;
+    let blue = (0.40, 0.72, 1.0);
 
     // water
     let wx = cx + w1 + gap;
@@ -320,6 +450,10 @@ pub fn health_tab(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64,
 pub fn click(st: &S, win: &gtk::Window, name: &str) -> bool {
     match name {
         "robot:poke" => robot::poke(st, win),
+        "robot:shelf" => {
+            let mut s = st.borrow_mut();
+            s.care.shelf = !s.care.shelf;
+        }
         "robot:dock" => {
             let on = !st.borrow().cfg.dock_robot;
             robot::set_conf("dock_robot", on.into());

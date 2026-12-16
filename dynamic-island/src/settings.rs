@@ -9,7 +9,15 @@ use super::*;
 const COLORS: [&str; 8] = ["white", "blue", "mint", "green", "purple", "pink", "orange", "yellow"];
 
 /// What `--robot` can show: (name, label).
-const EXPRESSIONS: [(&str, &str); 22] = [
+const EXPRESSIONS: [(&str, &str); 30] = [
+    ("hello", "Say hello"),
+    ("birthday", "Birthday party"),
+    ("climb", "Climb onto a window"),
+    ("stand", "Stand-up reminder"),
+    ("pet", "Being petted"),
+    ("sit", "Sit down"),
+    ("phone", "Look at its screen"),
+    ("polish", "Wipe its face"),
     ("happy", "Happy"),
     ("giggle", "Giggle"),
     ("surprised", "Surprised"),
@@ -167,6 +175,29 @@ impl Page {
         sw
     }
 
+    /// A short text box; `f` gets the text once typing pauses.
+    fn entry(&self, title: &str, sub: &str, now: &str, hint: &str, f: impl Fn(String) + 'static) {
+        let e = gtk::Entry::new();
+        e.set_text(now);
+        e.set_placeholder_text(Some(hint));
+        e.set_width_chars(14);
+        e.set_max_length(24);
+        let f = Rc::new(f);
+        let pending: Rc<Cell<u64>> = Rc::new(Cell::new(0));
+        e.connect_changed(move |e| {
+            // write once typing pauses: the island reloads its settings on every write
+            let gen = pending.get() + 1;
+            pending.set(gen);
+            let (f, p, t) = (f.clone(), pending.clone(), e.text().to_string());
+            glib::timeout_add_local_once(Duration::from_millis(700), move || {
+                if p.get() == gen {
+                    f(t);
+                }
+            });
+        });
+        self.frame(title, sub, &e);
+    }
+
     /// A drop-down: `options` are (value, label); `f` gets the chosen value.
     fn choice(&self, title: &str, sub: &str, options: Vec<(serde_json::Value, String)>, now: &serde_json::Value, f: impl Fn(serde_json::Value) + 'static) {
         let combo = gtk::ComboBoxText::new();
@@ -247,6 +278,8 @@ pub fn run() {
     p.switch("Expand media on hover", "Otherwise click the pill to expand", b("expand_on_hover", true), |on| set("expand_on_hover", on.into()));
 
     p.section("Shell Bot");
+    p.entry("Its name", "What the robot is called", c.get("bot_name").and_then(|x| x.as_str()).unwrap_or("Shell Bot"), "Shell Bot", |t| set("bot_name", t.trim().into()));
+    p.entry("What it calls you", "Used when it says good morning and welcome back", c.get("user_name").and_then(|x| x.as_str()).unwrap_or(""), "Your name", |t| set("user_name", t.trim().into()));
     p.switch("Shell Bot in the island", "A little robot with eyes that blink, look around and react", b("robot", true), |on| set("robot", on.into()));
     let colors: Vec<_> = COLORS.iter().map(|c| (serde_json::json!(c), format!("{}{}", c[..1].to_uppercase(), &c[1..]))).collect();
     p.choice("Eye color", "The color of its eyes", colors, &s("eye_color", "white"), |v| set("eye_color", v));
@@ -258,6 +291,8 @@ pub fn run() {
         ("robot_reacts", "Reacts to things", "Startled by notifications, happy about copies and screenshots", true),
         ("dock_robot", "Walks along the bottom", "Shell Bot also walks along the screen's bottom and hops over the dock. Drag it anywhere; right-click it to hide", true),
         ("robot_talks", "Talks in bubbles", "Shell Bot says notifications and reminders in a speech bubble", true),
+        ("climbs", "Climbs onto windows", "Now and then it flies up onto a window and walks along its top; it hops off when the window closes", true),
+        ("adventures", "Goes exploring while you focus", "During a focus session it heads off, and comes back with something it found", true),
     ] {
         p.switch(title, sub, b(key, d), move |on| set(key, on.into()));
     }
@@ -290,6 +325,8 @@ pub fn run() {
     let goals: Vec<_> = (4..=12).map(|g| (serde_json::json!(g), g.to_string())).collect();
     p.choice("Glasses a day", "Your daily goal", goals, &n("water_goal", 8), |v| set("water_goal", v));
     p.choice("Eye break every", "Shell Bot shows a 20-second eye workout", minutes(&[20, 30, 45, 60], true), &n("eye_break", 30), |v| set("eye_break", v));
+    p.choice("Stand up every", "Shell Bot reminds you to stand up and stretch", minutes(&[30, 45, 60, 90, 120], true), &n("stand_every", 60), |v| set("stand_every", v));
+    p.entry("Your birthday", "Month and day, like 03-17: Shell Bot celebrates with you", c.get("birthday").and_then(|x| x.as_str()).unwrap_or(""), "MM-DD", |t| set("birthday", valid_birthday(&t).into()));
     p.choice("Focus session", "Timer tab › Focus: notifications wait until it ends", minutes(&[15, 25, 45, 50], false), &n("focus_minutes", 25), |v| set("focus_minutes", v));
     p.switch("Reminder sound", "A soft chime with each reminder", b("reminder_sound", true), |on| set("reminder_sound", on.into()));
 
