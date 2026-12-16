@@ -584,9 +584,17 @@ pub fn click(st: &S, win: &gtk::Window, name: &str, x: f64) {
         "dark" => cycle_display("appearance", &["light", "dark", "auto"]),
         "night" => cycle_display("nightshift", &["0", "1", "auto"]),
         "focus" => {
-            let on = !st.borrow().dash.dnd;
-            spawn("xfconf-query", &["-c", "xfce4-notifyd", "-p", "/do-not-disturb", "-n", "-t", "bool", "-s", if on { "true" } else { "false" }]);
-            st.borrow_mut().dash.dnd = on;
+            let (session, dnd) = {
+                let s = st.borrow();
+                (s.clock.focus && s.clock.running(), s.dash.dnd)
+            };
+            if dnd && !session {
+                // Do Not Disturb left on from before: this turns it off
+                spawn("xfconf-query", &["-c", "xfce4-notifyd", "-p", "/do-not-disturb", "-n", "-t", "bool", "-s", "false"]);
+                st.borrow_mut().dash.dnd = false;
+            } else {
+                crate::toggle_focus(st, win);
+            }
         }
         "shot" => {
             close(st, win);
@@ -818,10 +826,13 @@ fn home_tab(st: &S, win: &gtk::Window, s: &mut State, cr: &cairo::Context, cx: f
         Some("auto") => 0.45,
         _ => 0.0,
     };
+    // Focus: the same focus session as the Timer tab and Shell Bot's menu
+    let focusing = s.clock.focus && s.clock.running();
+    let focus_label = if focusing { format!("Focus {}", s.clock.short()) } else { "Focus".to_string() };
     let toggles = [
         ("dark", "weather-clear-night-symbolic", "Dark Mode", state("appearance", "dark")),
         ("night", "night-light-symbolic", "Night Shift", state("nightshift", "1")),
-        ("focus", "notifications-disabled-symbolic", "Focus", if s.dash.dnd { 1.0 } else { 0.0 }),
+        ("focus", "notifications-disabled-symbolic", focus_label.as_str(), if focusing || s.dash.dnd { 1.0 } else { 0.0 }),
         ("shot", "camera-photo-symbolic", "Screenshot", 0.0),
     ];
     let colw = lw / 4.0;

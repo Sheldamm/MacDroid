@@ -2937,22 +2937,7 @@ fn bot_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
     });
     {
         let (st2, w2) = (st.clone(), win.clone());
-        focus.connect_activate(move |_| {
-            {
-                let mut s = st2.borrow_mut();
-                if focusing {
-                    s.clock.reset();
-                    s.clock.focus = false;
-                } else {
-                    s.clock.reset();
-                    s.clock.stopwatch = false;
-                    s.clock.focus = true;
-                    s.clock.set = s.cfg.focus_minutes as u64 * 60;
-                    s.clock.start();
-                }
-            }
-            crate::timer_changed(&st2, &w2);
-        });
+        focus.connect_activate(move |_| crate::toggle_focus(&st2, &w2));
     }
     menu.append(&focus);
     let shelf = gtk::MenuItem::with_label(&format!("{name}'s shelf"));

@@ -960,6 +960,25 @@ fn restore_focus(st: &S, win: &gtk::Window) {
     timer_changed(st, win);
 }
 
+/// Start a focus session (Shell Bot goes exploring, notifications wait), or
+/// end the one that runs. The dashboard's Focus button and Shell Bot's menu.
+pub(crate) fn toggle_focus(st: &S, win: &gtk::Window) {
+    {
+        let mut s = st.borrow_mut();
+        if s.clock.focus && s.clock.running() {
+            s.clock.reset();
+            s.clock.focus = false;
+        } else {
+            s.clock.reset();
+            s.clock.stopwatch = false;
+            s.clock.focus = true;
+            s.clock.set = s.cfg.focus_minutes as u64 * 60;
+            s.clock.start();
+        }
+    }
+    timer_changed(st, win);
+}
+
 /// Called after every timer change: plan the alarm, keep the digits moving.
 pub(crate) fn timer_changed(st: &S, win: &gtk::Window) {
     let plan = {
