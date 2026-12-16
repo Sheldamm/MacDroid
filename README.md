@@ -2,6 +2,8 @@
 
 # MacDroid
 
+**English** · [简体中文](README.zh-CN.md)
+
 **Your Android device, with a Mac-style desktop, and Shell Bot, a little robot that lives on it.**
 
 A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. You get a menu bar, a dock, Spotlight, an app grid and a Dynamic Island. It is made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android), and it works on a normal Debian XFCE install too.
@@ -165,11 +167,11 @@ The script does these steps in order:
 
 1. Installs the needed packages with `apt-get` (it asks for your sudo password).
 2. Downloads the WhiteSur icons and cursors from their upstream repositories, at pinned versions. MacDroid's own theme comes with the repository.
-3. Builds Dynamic Island with cargo.
-4. Builds the patched rofi (see below).
+3. Downloads Dynamic Island, ready-made for your device (arm64 or x86_64), and checks its sha256. Only when no build fits does it compile with cargo.
+4. Installs the patched rofi (see below), also ready-made when one fits your Debian.
 5. Backs up every file it replaces, then installs the config and reloads the panel and dock.
 
-The first run takes a while on a phone, because it compiles Dynamic Island and rofi.
+The ready-made builds come from [GitHub Actions](.github/workflows/release.yml) and are attached to each [release](https://github.com/Sheldamm/MacDroid/releases). With them, nothing has to compile on your phone. To compile everything yourself, use `--build`.
 
 | Option | Effect |
 |---|---|
@@ -179,10 +181,11 @@ The first run takes a while on a phone, because it compiles Dynamic Island and r
 | `--theme=whitesur` | use the WhiteSur GTK theme and wallpaper instead of MacDroid's own |
 | `--no-themes` | do not download WhiteSur icons and cursors (or theme) |
 | `--files-only` | only copy config files (no apt, downloads, builds or session reload) |
+| `--build` | compile Dynamic Island and rofi here instead of downloading the ready-made builds |
 
 ## Tiny Computer notes
 
-- **Patched rofi.** Tiny Computer's X server (Xtigervnc) lists 32-bit visuals without alpha after the real ARGB ones. rofi takes the last one, so Apps and Spotlight get black corners. [rofi-argb/](rofi-argb/) has a small patch that picks a real ARGB visual. `install.sh` builds it from Debian's rofi source and holds the package.
+- **Patched rofi.** Tiny Computer's X server (Xtigervnc) lists 32-bit visuals without alpha after the real ARGB ones. rofi takes the last one, so Apps and Spotlight get black corners. [rofi-argb/](rofi-argb/) has a small patch that picks a real ARGB visual. `install.sh` installs it (a ready-made package, or built from Debian's rofi source) and holds the package.
 - **Browsers and VS Code under PRoot.** When the installer detects PRoot, the Brave, Chromium and VS Code launchers get `--no-sandbox`. Brave also gets `--disable-gpu`, because VirGL has no GLES3.
 - **Brave shows "Error code: 5" on every page.** This comes from Tiny Computer's `--kernel-release` setting, not from this theme. The fix is proposed in [tiny-computer/images#2](https://github.com/tiny-computer/images/pull/2).
 - **Wi-Fi and battery.** PRoot cannot see Wi-Fi devices or the battery. The Wi-Fi icon shows only whether the internet is reachable, and there is no battery icon.

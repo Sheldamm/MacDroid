@@ -108,6 +108,7 @@ RELEASES=https://github.com/Sheldamm/MacDroid/releases/download
 ready() { # ready NAME FILE: download NAME into FILE and check it
   [ $BUILD = 0 ] || return 1
   fetch "$RELEASES/v$VERSION/$1" "$2" 2>/dev/null && fetch "$RELEASES/v$VERSION/$1.sha256" "$2.sha256" 2>/dev/null || return 1
+  [ -s "$2" ] && [ -s "$2.sha256" ] || return 1
   [ "$(cut -d' ' -f1 "$2.sha256")" = "$(sha256sum "$2" | cut -d' ' -f1)" ] || { warn "$1: checksum does not match; not using it"; return 1; }
 }
 if [ $THEMES = 1 ]; then
