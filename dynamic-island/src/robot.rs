@@ -3002,6 +3002,15 @@ fn shelf_window(st: &S) {
     }
     w.add(&area);
     w.show_all();
+    // keep it current while it is open (a find, a pet, a glass of water)
+    let weak = area.downgrade();
+    glib::timeout_add_local(Duration::from_secs(2), move || match weak.upgrade() {
+        Some(a) => {
+            a.queue_draw();
+            glib::ControlFlow::Continue
+        }
+        None => glib::ControlFlow::Break,
+    });
 }
 
 /// The first time Shell Bot runs on its own: it says hello and shows, one
