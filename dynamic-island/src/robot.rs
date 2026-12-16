@@ -1274,6 +1274,15 @@ impl Dock {
         let above = self.perch.is_some() || matches!(self.gait, Gait::Fly { .. } | Gait::Fall { .. } | Gait::Drag);
         if above != self.above {
             self.above = above;
+            if on_wayland() {
+                // a popup is not stacked by the window manager: raise it ourselves
+                if above {
+                    if let Some(g) = self.win.window() {
+                        g.raise();
+                    }
+                }
+                return;
+            }
             self.win.set_keep_below(!above);
             self.win.set_keep_above(above);
         }
@@ -1305,8 +1314,15 @@ fn plank_span() -> Option<(f64, f64, f64)> {
     Some((first.0 - 30.0, last.0 + 30.0, first.1 + 14.0))
 }
 
+/// A Wayland session (Shell Bot then runs through XWayland). Wayland
+/// compositors place normal X11 windows themselves and ignore where the robot
+/// asks to be; a popup (override-redirect) window stays where it is put.
+pub fn on_wayland() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t == "wayland")
+}
+
 pub fn setup_dock(st: &S) {
-    let w = gtk::Window::new(gtk::WindowType::Toplevel);
+    let w = gtk::Window::new(if on_wayland() { gtk::WindowType::Popup } else { gtk::WindowType::Toplevel });
     w.set_title("Shell Bot");
     // a dock window: the window manager keeps normal windows out of the dock's
     // strip at the bottom and would push a normal window up out of it (the
@@ -1401,13 +1417,7 @@ pub fn setup_dock(st: &S) {
                 return Propagation::Stop;
             }
             if ev.button() == 3 {
-                let menu = if crate::buddy_mode() { buddy_menu(&st2, &win) } else {
-                    let menu = gtk::Menu::new();
-                    let hide = gtk::MenuItem::with_label(&format!("Hide {}", st2.borrow().cfg.bot_name));
-                    hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
-                    menu.append(&hide);
-                    menu
-                };
+                let menu = bot_menu(&st2, &win);
                 menu.show_all();
                 menu.popup_at_pointer(Some(ev));
             } else {
@@ -2911,8 +2921,9 @@ fn landing(l: &cover::Ledge, x: f64) -> f64 {
 }
 
 // ------------------------------------------------------------------ Shell Bot on its own
-/// Its right-click menu when it runs on its own (there is no island or dashboard).
-fn buddy_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
+/// Its right-click menu: focus, its shelf, settings, and quit (on its own) or
+/// hide (in the island).
+fn bot_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
     let menu = gtk::Menu::new();
     let (focusing, minutes, name) = {
         let s = st.borrow();
@@ -2958,9 +2969,15 @@ fn buddy_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
         }
     });
     menu.append(&settings);
-    let quit = gtk::MenuItem::with_label(&format!("Quit {name}"));
-    quit.connect_activate(|_| gtk::main_quit());
-    menu.append(&quit);
+    if crate::buddy_mode() {
+        let quit = gtk::MenuItem::with_label(&format!("Quit {name}"));
+        quit.connect_activate(|_| gtk::main_quit());
+        menu.append(&quit);
+    } else {
+        let hide = gtk::MenuItem::with_label(&format!("Hide {name}"));
+        hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
+        menu.append(&hide);
+    }
     menu
 }
 

@@ -41,7 +41,7 @@ case "$(uname -m)" in
 esac
 command -v curl >/dev/null || die "curl is needed."
 if [ "${XDG_SESSION_TYPE:-x11}" = wayland ]; then
-  printf '\033[33m!! %s\033[0m\n' "Your session is Wayland. Shell Bot is made for X11: it runs through XWayland, but it may not see your windows." >&2
+  printf '\033[33m!! %s\033[0m\n' "Your session is Wayland: Shell Bot runs through XWayland. It walks, talks and can be petted, but it only climbs onto X11 windows." >&2
 fi
 
 TMP=$(mktemp -d)

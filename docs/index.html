@@ -36,6 +36,10 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
   .card b { display: block; margin-bottom: 4px; }
   .card span { color: var(--dim); font-size: 15px; }
+  .shelf { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: center; }
+  .shelf img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+  .shelf p { margin: 0 0 12px; color: var(--dim); }
+  @media (max-width: 680px) { .shelf { grid-template-columns: 1fr; } .shelf img { max-width: 300px; margin: 0 auto; } }
   .wide img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
   footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; text-align: center; }
   @media (max-width: 680px) { .shots { grid-template-columns: 1fr; } }
@@ -51,7 +55,7 @@
     <code id="cmd">curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh</code>
     <button id="copy" type="button">Copy</button>
   </div>
-  <p class="note">X11 desktops (XFCE, GNOME on Xorg, KDE Plasma X11, Cinnamon, MATE) · arm64 and x86_64 · no sudo · <a href="https://github.com/Sheldamm/MacDroid/blob/main/get-shell-bot.sh">read the script first</a></p>
+  <p class="note">Linux desktops (XFCE, GNOME, KDE Plasma, Cinnamon, MATE; on Wayland it climbs X11 windows only) · arm64 and x86_64 · no sudo · <a href="https://github.com/Sheldamm/MacDroid/blob/main/get-shell-bot.sh">read the script first</a></p>
 </header>
 
 <div class="shots">
@@ -73,6 +77,15 @@
   <div class="card"><b>Looks after you</b><span>Water, eye-break and stand-up reminders, in a speech bubble. It celebrates your birthday.</span></div>
   <div class="card"><b>Moods</b><span>Dances to your music, holds an umbrella when it rains, gets sleepy at night.</span></div>
   <div class="card"><b>Light</b><span>One ~1.2 MB Rust binary, drawn with cairo, no image files. Clicks pass through everywhere but its body.</span></div>
+</div>
+
+<h2>Its shelf</h2>
+<div class="shelf">
+  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-shelf-window.png" alt="Shell Bot's shelf: a grid of things it found, and how long you have been friends">
+  <div>
+    <p>Start a focus session from its right-click menu and Shell Bot heads off exploring. When the session ends it comes back with something it found: a feather, a cookie, a floppy disk, a little rubber duck. There are 24 things to find.</p>
+    <p>Its shelf keeps them, together with your time together, the focus sessions, how often you petted it and the glasses of water you drank.</p>
+  </div>
 </div>
 
 <h2>Twelve poses, and counting</h2>

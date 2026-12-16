@@ -38,7 +38,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 
 Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and walks along the bottom of your screen.
 
-**Just want Shell Bot?** It also runs on its own, on any Linux desktop with X11 (XFCE, GNOME on Xorg, KDE Plasma X11, Cinnamon, MATE). One command, no sudo, everything in your home folder:
+**Just want Shell Bot?** It also runs on its own, on any Linux desktop (XFCE, GNOME, KDE Plasma, Cinnamon, MATE). On Wayland it runs through XWayland and climbs only onto X11 windows. One command, no sudo, everything in your home folder:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh

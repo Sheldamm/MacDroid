@@ -32,7 +32,7 @@
 
 Shell Bot 是 MacDroid 的小机器人。它住在灵动岛里，也会在屏幕底部散步。
 
-**只想要 Shell Bot？** 它也可以单独运行在任何使用 X11 的 Linux 桌面上（XFCE、Xorg 下的 GNOME、KDE Plasma X11、Cinnamon、MATE）。一条命令，不需要 sudo，所有文件都在你的主目录里：
+**只想要 Shell Bot？** 它也可以单独运行在任何 Linux 桌面上（XFCE、GNOME、KDE Plasma、Cinnamon、MATE）。在 Wayland 下它通过 XWayland 运行，只会爬到 X11 窗口上。一条命令，不需要 sudo，所有文件都在你的主目录里：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
