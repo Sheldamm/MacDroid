@@ -195,7 +195,13 @@ The ready-made builds come from [GitHub Actions](.github/workflows/release.yml) 
 
 - **Patched rofi.** Tiny Computer's X server (Xtigervnc) lists 32-bit visuals without alpha after the real ARGB ones. rofi takes the last one, so Apps and Spotlight get black corners. [rofi-argb/](rofi-argb/) has a small patch that picks a real ARGB visual. `install.sh` installs it (a ready-made package, or built from Debian's rofi source) and holds the package.
 - **Browsers and VS Code under PRoot.** When the installer detects PRoot, the Brave, Chromium and VS Code launchers get `--no-sandbox`. Brave also gets `--disable-gpu`, because VirGL has no GLES3.
-- **Brave shows "Error code: 5" on every page.** This comes from Tiny Computer's `--kernel-release` setting, not from this theme. The fix is proposed in [tiny-computer/images#2](https://github.com/tiny-computer/images/pull/2).
+- **Chrome, Chromium, Brave or Edge show "Error code: 5" on every page.** Tiny Container passes the whole `uname -a` line as PRoot's `--kernel-release`, and Chromium cannot parse it ([#615](https://github.com/Cateners/tiny_container/issues/615)). One command shortens it in `/.tiny.yaml`, with a backup and `--undo`:
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-browsers.sh | sh
+  ```
+
+  Then force-stop Tiny Container and open it again. The same fix is proposed upstream in [tiny-computer/images#2](https://github.com/tiny-computer/images/pull/2).
 - **Wi-Fi and battery.** PRoot cannot see Wi-Fi devices or the battery. The Wi-Fi icon shows only whether the internet is reachable, and there is no battery icon.
 
 ## Uninstall

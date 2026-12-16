@@ -365,6 +365,9 @@ if [ $RUNNING = 1 ]; then
   fi
 fi
 
+if grep -q -- '--kernel-release="Linux ' /.tiny.yaml 2>/dev/null; then
+  warn "Chrome, Chromium and Brave crash in this Tiny Container (\"Error code: 5\"). Fix: sh $REPO/fix-browsers.sh"
+fi
 say "Done. Backup of your previous files: $BACKUP"
 echo "    To undo: $REPO/uninstall.sh"
 [ $RUNNING = 1 ] || echo "    Log out and back in (or restart Tiny Computer) to see the new look."

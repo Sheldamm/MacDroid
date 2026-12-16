@@ -129,6 +129,13 @@ cd MacDroid
 
 - **rofi 补丁。** 小小电脑的 X 服务器（Xtigervnc）会在真正的 ARGB 视觉之后列出没有 alpha 的 32 位视觉，rofi 选了最后一个，所以应用网格和 Spotlight 会出现黑色圆角。[rofi-argb/](rofi-argb/) 里的小补丁会选择真正的 ARGB 视觉。
 - **PRoot 下的浏览器和 VS Code。** 安装程序检测到 PRoot 时，会给 Brave、Chromium 和 VS Code 的启动器加上 `--no-sandbox`；Brave 还会加上 `--disable-gpu`。
+- **Chrome、Chromium、Brave、Edge 每个页面都显示"错误代码：5"。** 小小容器把整行 `uname -a` 作为 PRoot 的 `--kernel-release` 传入，Chromium 无法解析（[#615](https://github.com/Cateners/tiny_container/issues/615)）。一条命令即可在 `/.tiny.yaml` 中改为简短版本（会自动备份，可用 `--undo` 撤销）：
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-browsers.sh | sh
+  ```
+
+  然后在安卓设置中强行停止小小容器，再重新打开即可。
 - **Wi-Fi 和电池。** PRoot 看不到 Wi-Fi 设备和电池，所以 Wi-Fi 图标只显示能否上网，也没有电池图标。
 
 ## 卸载
