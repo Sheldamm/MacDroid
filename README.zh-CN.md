@@ -66,7 +66,11 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 ![十二个 Shell Bot 姿势：坐下、看屏幕、擦脸、伸懒腰、打哈欠、被摸头、雨中撑伞、跟音乐跳舞、飞上窗口、带回发现、你的生日、睡觉](screenshots/shell-bot-poses.png)
 
-**它的收藏架。** 在 **仪表盘 › Health › Its shelf** 查看它带回的东西和你们一起度过的时间：
+**休息时还有十个新动作。** 按时间挑选（早上喝咖啡，晚上看星星），不会连续做同一件事：
+
+![另外十个 Shell Bot 姿势：看书、给你画爱心、早晨咖啡、用头颠球、给小植物浇水、吹口哨、打喷嚏、夜里看星星、想到好主意、在地上发现东西](screenshots/shell-bot-poses-2.png)
+
+**它的收藏架。** 散步时它偶尔会在地上发现东西并捡起来（大约每半小时到一小时一次；新朋友 15 分钟内就会有第一件）。稀有的东西（流星、玩具飞碟、金蛋）只有完成专注后才会带回。在 **仪表盘 › Health › Its shelf** 查看它带回的东西和你们一起度过的时间：
 
 ![Shell Bot 的收藏架：已找到 24 件中的 14 件，以及一起的时间、专注次数、摸头次数、喝水杯数和休息次数](screenshots/shell-bot-shelf.png)
 

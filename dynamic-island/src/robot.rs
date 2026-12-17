@@ -951,8 +951,8 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
         return true;
     }
     // the walker's own poses (stretch and yawn also show in the island)
-    let walker = matches!(name, "sit" | "phone" | "polish" | "pet" | "stretch" | "yawn") && walker_show(st, name);
-    if matches!(name, "sit" | "phone" | "polish" | "pet") {
+    let walker = (matches!(name, "pet") || Idle::from_name(name).is_some()) && walker_show(st, name);
+    if name != "stretch" && name != "yawn" && (name == "pet" || Idle::from_name(name).is_some()) {
         return walker;
     }
     let act = match name {
@@ -1162,6 +1162,16 @@ enum Idle {
     Polish,  // wipes its antenna
     Stretch, // arms up (then it stands)
     Yawn,    // (then it stands)
+    Read,     // sits with a book, turns a page
+    Ball,     // bounces a ball on its head
+    Water,    // waters a little plant, which grows
+    Draw,     // sits and draws a heart on a pad
+    Whistle,  // notes float up
+    Sneeze,   // achoo!
+    Coffee,   // a morning cup, with sips
+    Stargaze, // at night: looks up at twinkling stars
+    Ponder,   // hand on chin, ... then an idea
+    Pick,     // bends down for something it found on the floor
 }
 
 impl Idle {
@@ -1171,8 +1181,41 @@ impl Idle {
             Idle::Polish => Some(2.4),
             Idle::Stretch => Some(1.8),
             Idle::Yawn => Some(2.2),
+            Idle::Read => Some(7.0),
+            Idle::Ball => Some(4.0),
+            Idle::Water => Some(4.5),
+            Idle::Draw => Some(6.5),
+            Idle::Whistle => Some(3.6),
+            Idle::Sneeze => Some(2.2),
+            Idle::Coffee => Some(7.0),
+            Idle::Stargaze => Some(6.0),
+            Idle::Ponder => Some(3.6),
+            Idle::Pick => Some(1.8),
             _ => None,
         }
+    }
+    /// It sits down for these.
+    fn sits(self) -> bool {
+        matches!(self, Idle::Sit | Idle::Phone | Idle::Read | Idle::Draw | Idle::Coffee)
+    }
+    /// These need both hands (no umbrella).
+    fn props(self) -> bool {
+        matches!(self, Idle::Read | Idle::Draw | Idle::Coffee | Idle::Ball | Idle::Water)
+    }
+    /// Something to say when it is done (now and then).
+    fn line(self, r: f64) -> Option<&'static str> {
+        let lines: &[&str] = match self {
+            Idle::Read => &["Just one more chapter", "This book is so good", "A book about robots. Of course"],
+            Idle::Ball => &["Did you see that?", "Seven in a row!"],
+            Idle::Water => &["Grow, little plant", "Plants need water. So do you!"],
+            Idle::Draw => &["I drew you something", "Do you like my drawing?"],
+            Idle::Sneeze => &["Excuse me!", "Dusty in here"],
+            Idle::Coffee => &["Coffee first, then everything else", "Mmm, morning coffee"],
+            Idle::Stargaze => &["So many stars tonight", "I made a wish"],
+            Idle::Ponder => &["I have an idea!", "Hmm... snacks. That's the idea"],
+            _ => return None,
+        };
+        Some(lines[(r * lines.len() as f64) as usize % lines.len()])
     }
     fn from_name(n: &str) -> Option<Idle> {
         Some(match n {
@@ -1181,6 +1224,16 @@ impl Idle {
             "polish" => Idle::Polish,
             "stretch" => Idle::Stretch,
             "yawn" => Idle::Yawn,
+            "read" => Idle::Read,
+            "ball" => Idle::Ball,
+            "water" => Idle::Water,
+            "draw" => Idle::Draw,
+            "whistle" => Idle::Whistle,
+            "sneeze" => Idle::Sneeze,
+            "coffee" => Idle::Coffee,
+            "stars" => Idle::Stargaze,
+            "ponder" => Idle::Ponder,
+            "pick" => Idle::Pick,
             _ => return None,
         })
     }
@@ -1241,6 +1294,10 @@ struct Dock {
     perch: Option<cover::Ledge>,  // it stands on a window's top (or flies there)
     last_climb_line: Option<Instant>,
     above: bool, // over the windows (in the air, or up on one), else under them
+    recent: [Idle; 2],                        // the last two poses (not again so soon)
+    next_find: Instant,                       // it may find something on its walks from then
+    pick: Option<(&'static str, &'static str)>, // what it bends down for
+    trip_at: Instant,                         // the focus trip started
 }
 
 impl Dock {
@@ -1294,6 +1351,66 @@ impl Dock {
         self.idle = i;
         self.idle_at = Instant::now();
     }
+    /// What to do while it rests: weighted by the hour, never the same pose twice in a row.
+    fn next_idle(&mut self, sleepy: bool) -> Idle {
+        let hour = glib::DateTime::now_local().map(|d| d.hour()).unwrap_or(12);
+        let morning = (5..11).contains(&hour);
+        let late = night();
+        let n = |night_w: f64, day_w: f64| if sleepy || late { night_w } else { day_w };
+        let table = [
+            (Idle::Stand, 16.0),
+            (Idle::Sit, n(14.0, 6.0)),
+            (Idle::Phone, 8.0),
+            (Idle::Polish, 5.0),
+            (Idle::Stretch, 5.0),
+            (Idle::Yawn, n(8.0, 2.5)),
+            (Idle::Read, n(10.0, 7.0)),
+            (Idle::Ball, n(1.5, 7.0)),
+            (Idle::Water, n(1.0, 5.0)),
+            (Idle::Draw, 6.0),
+            (Idle::Whistle, n(1.0, 5.0)),
+            (Idle::Sneeze, 2.0),
+            (Idle::Ponder, 5.0),
+            (Idle::Coffee, if morning { 9.0 } else { 0.0 }),
+            (Idle::Stargaze, if late { 10.0 } else { 0.0 }),
+        ];
+        let recent = self.recent;
+        let ok = |i: Idle| i == Idle::Stand || !recent.contains(&i);
+        let total: f64 = table.iter().filter(|t| ok(t.0)).map(|t| t.1).sum();
+        let mut r = self.rand() * total;
+        let mut pick = Idle::Stand;
+        for (i, w) in table {
+            if !ok(i) || w <= 0.0 {
+                continue;
+            }
+            if r < w {
+                pick = i;
+                break;
+            }
+            r -= w;
+        }
+        if pick == Idle::Ball && self.carry.is_some() {
+            pick = Idle::Whistle; // its head is busy
+        }
+        if pick != Idle::Stand {
+            self.recent = [self.recent[1], pick];
+        }
+        pick
+    }
+}
+
+/// When it may first find something on its walks: kept across restarts; a
+/// new friend gets the first find soon (in 8 to 15 minutes).
+fn first_find_at(now: Instant) -> Instant {
+    let left = match buddy::text("next_find").parse::<f64>() {
+        Ok(at) => (at - crate::unix_now()).clamp(60.0, 3600.0),
+        Err(_) => {
+            let secs = 480.0 + (now_secs() * 7.0) % 420.0;
+            buddy::set_text("next_find", &format!("{:.0}", crate::unix_now() + secs));
+            secs
+        }
+    };
+    now + Duration::from_secs_f64(left)
 }
 
 /// Where Plank's dock is: (left, right, top), asked from Plank.
@@ -1478,6 +1595,10 @@ pub fn setup_dock(st: &S) {
             perch: None,
             last_climb_line: None,
             above: false,
+            recent: [Idle::Stand; 2],
+            next_find: first_find_at(now),
+            pick: None,
+            trip_at: now,
         })
     });
     let st2 = st.clone();
@@ -1588,6 +1709,8 @@ fn walk_step(st: S, gen: u64) {
     let mut pet_over = false; // the petting just ended
     let mut came_back = false; // back from a trip
     let mut arrived: Option<(&'static str, &'static str)> = None; // with this
+    let mut picked: Option<((&'static str, &'static str), f64)> = None; // found on a walk (and the wait for the next)
+    let mut pose_line: Option<&'static str> = None; // a pose ended: it says this
     let delay = DOCK.with(|d| {
         let mut b = d.borrow_mut();
         let Some(d) = b.as_mut() else { return None };
@@ -1635,6 +1758,18 @@ fn walk_step(st: S, gen: u64) {
                         d.win.queue_draw();
                         return Some(90);
                     } else {
+                        if d.idle == Idle::Pick {
+                            // it picked it up: on its head, then on its shelf
+                            if let Some(f) = d.pick.take() {
+                                d.carry = Some(f.0.to_string());
+                                d.carry_until = Some(now + Duration::from_secs(30));
+                                let gap = 1800.0 + d.rand() * 1800.0;
+                                d.next_find = now + Duration::from_secs_f64(gap);
+                                picked = Some((f, gap));
+                            }
+                        } else if d.rand() < 0.25 {
+                            pose_line = d.idle.line(d.rand());
+                        }
                         d.set_idle(Idle::Stand);
                         d.win.queue_draw();
                     }
@@ -1766,23 +1901,16 @@ fn walk_step(st: S, gen: u64) {
                         d.gait = Gait::Rest;
                         let rest = if night_now { 45.0 } else { 20.0 } + d.rand() * 40.0;
                         d.until = now + Duration::from_secs_f64(rest);
-                        // what it does while it rests (at night it sits down more)
-                        let r = d.rand();
-                        let sit = if night_now { 0.45 } else { 0.18 };
-                        let i = if r < 0.38 {
-                            Idle::Stand
-                        } else if r < 0.38 + sit {
-                            Idle::Sit
-                        } else if r < 0.68 {
-                            Idle::Phone
-                        } else if r < 0.79 {
-                            Idle::Polish
-                        } else if r < 0.90 {
-                            Idle::Stretch
+                        // now and then something lies on the floor where it stops
+                        if d.trip == Trip::Home && !came_back && d.perch.is_none() && d.carry.is_none() && !night_now && now >= d.next_find {
+                            let r = d.rand();
+                            d.pick = Some(buddy::pick_common(r));
+                            d.set_idle(Idle::Pick);
                         } else {
-                            Idle::Yawn
-                        };
-                        d.set_idle(i);
+                            // what it does while it rests (at night it sits down more)
+                            let i = d.next_idle(night_now);
+                            d.set_idle(i);
+                        }
                     }
                 }
                 d.place();
@@ -1875,6 +2003,28 @@ fn walk_step(st: S, gen: u64) {
     if came_back {
         trip_over(&st, arrived);
     }
+    if let Some(((emoji, name), gap)) = picked {
+        buddy::keep(emoji);
+        buddy::count("walkfinds", 1);
+        buddy::set_text("next_find", &format!("{:.0}", crate::unix_now() + gap));
+        if st.borrow().cfg.robot_talks {
+            let r = (now_secs() * 10.0) as usize % 3;
+            let line = match r {
+                0 => format!("Ooh, look what I found: {name} {emoji}"),
+                1 => format!("Finders keepers! {name} {emoji}"),
+                _ => format!("{} {emoji} for my shelf!", capital(name)),
+            };
+            say(&line, 4.5);
+        }
+        if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
+            play(&st, &win, Act::Proud);
+        }
+    }
+    if let Some(line) = pose_line {
+        if st.borrow().cfg.robot_talks {
+            say(line, 3.5);
+        }
+    }
     if climbed {
         climb_line(&st);
     }
@@ -1890,6 +2040,12 @@ fn walk_step(st: S, gen: u64) {
         }
         None => {}
     }
+}
+
+/// "a shiny bolt" -> "A shiny bolt".
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
 // ------------------------------------------------------------------ the speech bubble
@@ -2072,6 +2228,7 @@ struct BotView {
     front: bool, // looking straight at you (the portrait)
     idle: Idle,
     idle_t: f64,           // seconds into the idle pose
+    pick: Option<&'static str>, // what it bends down for
     pet_t: Option<f64>,    // being petted: seconds since it began
     carry: Option<String>, // something it found, on its head
     party: bool,           // a party hat (your birthday)
@@ -2094,6 +2251,7 @@ impl BotView {
             front: false,
             idle: d.idle,
             idle_t: d.idle_at.elapsed().as_secs_f64(),
+            pick: d.pick.map(|p| p.0),
             pet_t: d.pet_at.filter(|_| d.petted()).map(|t| t.elapsed().as_secs_f64()),
             carry: d.carry.clone(),
             party: d.party,
@@ -2114,6 +2272,7 @@ impl BotView {
             front: true,
             idle: Idle::Stand,
             idle_t: 0.0,
+            pick: None,
             pet_t: None,
             carry: None,
             party: false,
@@ -2162,8 +2321,11 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
     let resting = gait == Gait::Rest && !asleep && !dancing;
     // what it does while it rests (petting comes first)
     let petted = pet_t.is_some() && gait == Gait::Rest;
-    let pose_now = if resting && !petted { idle } else { Idle::Stand };
-    let sitting = asleep || matches!(pose_now, Idle::Sit | Idle::Phone) && resting;
+    // rain outside: it holds an umbrella (and puts away what needs both hands)
+    let rain = dashboard::raining(&s.dash) || s.robot.rain_until.map_or(false, |t| Instant::now() < t);
+    let umbrella = rain && !held && !hopping && !flying;
+    let pose_now = if resting && !petted && !(umbrella && idle.props()) { idle } else { Idle::Stand };
+    let sitting = asleep || pose_now.sits() && resting;
     // sitting down (or asleep): the body sinks onto its legs
     let sink = if sitting { 5.0 } else { 0.0 };
     let dance = dancing && gait == Gait::Rest;
@@ -2173,6 +2335,11 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
         -1.0
     } else if dance && beat % 2 == 0 {
         -2.5
+    } else if pose_now == Idle::Pick {
+        // bends down to the floor
+        3.5 * (idle_t / 1.8 * PI).sin().max(0.0)
+    } else if pose_now == Idle::Sneeze {
+        if idle_t < 1.0 { -1.2 * idle_t } else if idle_t < 1.25 { 1.5 } else { 0.0 }
     } else {
         -1.5 * stretch_up
     };
@@ -2181,6 +2348,10 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
         if beat % 4 < 2 { -1.5 } else { 1.5 }
     } else if let Some(t) = pet_t.filter(|_| petted) {
         (t * 16.0).sin() * 1.0
+    } else if pose_now == Idle::Whistle {
+        (idle_t * 5.0).sin() * 0.8
+    } else if pose_now == Idle::Sneeze && (1.0..1.3).contains(&idle_t) {
+        dir * 1.5
     } else {
         0.0
     };
@@ -2201,9 +2372,7 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
     rounded(cr, w / 2.0 - 11.0, by, 22.0, 10.0, 4.0);
     cr.set_source_rgba(0.20, 0.20, 0.23, 1.0);
     let _ = cr.fill();
-    // rain outside: it holds an umbrella in its right hand, behind its head
-    let rain = dashboard::raining(&s.dash) || s.robot.rain_until.map_or(false, |t| Instant::now() < t);
-    let umbrella = rain && !held && !hopping && !flying;
+    // the umbrella in its right hand, behind its head
     if umbrella {
         let hand = (w / 2.0 + 12.5 + UMBRELLA_ARM.sin() * 9.0, by + 3.0 + UMBRELLA_ARM.cos() * 9.0);
         draw_umbrella(cr, hand, w);
@@ -2264,6 +2433,68 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
             Idle::Yawn => {
                 p.eyes = Eyes::Closed;
                 p.mouth = Mouth::O((idle_t / 2.2 * PI).sin().max(0.15));
+            }
+            Idle::Read => {
+                p.look = (dir * 0.1, 0.9);
+                p.lid = p.lid.max(0.2);
+            }
+            Idle::Draw => {
+                if idle_t > 5.2 {
+                    p.eyes = Eyes::Happy;
+                } else {
+                    p.look = (dir * 0.3, 0.9);
+                    p.lid = p.lid.max(0.15);
+                }
+            }
+            Idle::Ball => p.look = (dir * 0.15, -0.45 - 0.55 * ball_height(idle_t)),
+            Idle::Water => {
+                if idle_t > 3.8 {
+                    p.eyes = Eyes::Happy;
+                } else {
+                    p.look = (dir * 0.9, 0.8);
+                }
+            }
+            Idle::Whistle => {
+                p.eyes = Eyes::Happy;
+                p.mouth = Mouth::O(0.3);
+            }
+            Idle::Sneeze => {
+                if idle_t < 1.0 {
+                    p.eyes = Eyes::Squint;
+                    p.mouth = Mouth::O(0.2 + 0.6 * idle_t);
+                } else if idle_t < 1.5 {
+                    p.eyes = Eyes::Closed;
+                    p.mouth = Mouth::O(0.9);
+                } else {
+                    p.mouth = Mouth::Smile;
+                    p.extra = Extra::Blush;
+                }
+            }
+            Idle::Coffee => {
+                if coffee_sip(idle_t) > 0.5 {
+                    p.eyes = Eyes::Closed;
+                } else {
+                    p.look = (dir * 0.2, 0.5);
+                    p.lid = p.lid.max(0.3);
+                }
+            }
+            Idle::Stargaze => {
+                p.look = (dir * 0.25, -1.0);
+                p.open = 1.0;
+            }
+            Idle::Ponder => {
+                if idle_t > 2.4 {
+                    p.eyes = Eyes::Happy;
+                } else {
+                    p.look = (-dir * 0.6, -0.8);
+                }
+            }
+            Idle::Pick => {
+                if idle_t > 1.1 {
+                    p.eyes = Eyes::Happy;
+                } else {
+                    p.look = (dir * 0.4, 1.0);
+                }
             }
             _ => {}
         }
@@ -2366,6 +2597,32 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
                 let up = (idle_t / 2.2 * PI).sin().max(0.0);
                 if dir > 0.0 { (0.18, 0.18 + 3.4 * up) } else { (0.18 + 3.4 * up, 0.18) }
             }
+            // arms out, for balance
+            Idle::Ball => {
+                let wob = (idle_t * 4.0).sin() * 0.15;
+                (1.0 + wob, 1.0 - wob)
+            }
+            Idle::Water => {
+                if dir > 0.0 { (0.25, WATER_ARM) } else { (WATER_ARM, 0.25) }
+            }
+            // a hand on its chin
+            Idle::Ponder => {
+                let a = 0.2 + 3.1 * (idle_t / 0.5).min(1.0);
+                if dir > 0.0 { (0.2, a) } else { (a, 0.2) }
+            }
+            // it points up at a star for a moment
+            Idle::Stargaze => {
+                let pt = ((idle_t - 2.0) / 0.4).clamp(0.0, 1.0).min(((4.2 - idle_t) / 0.4).clamp(0.0, 1.0));
+                let a = 0.2 + 2.5 * pt;
+                if dir > 0.0 { (0.2, a) } else { (a, 0.2) }
+            }
+            // achoo into its hand
+            Idle::Sneeze => {
+                let a = if (0.5..1.3).contains(&idle_t) { 3.4 } else { 0.18 };
+                if dir > 0.0 { (0.18, a) } else { (a, 0.18) }
+            }
+            Idle::Pick => (0.3, 0.3),
+            Idle::Whistle => (0.1, 0.1),
             _ => (0.18, 0.18),
         }
     };
@@ -2387,6 +2644,8 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
         rounded(cr, px - 3.8, py - 0.8, 7.6, 10.6, 1.5);
         cr.set_source_rgba(col.0, col.1, col.2, 0.85);
         let _ = cr.fill();
+    } else if resting && matches!(pose_now, Idle::Read | Idle::Draw | Idle::Coffee) {
+        draw_held(cr, pose_now, idle_t, w, by, dir);
     } else {
         for (side, a) in [(-1.0, left), (1.0, right)] {
             let (sx, sy) = (w / 2.0 + side * 12.5, by + 3.0);
@@ -2408,6 +2667,7 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
         cr.line_to(sx, sy + 3.5);
         let _ = cr.stroke();
     }
+    draw_props(cr, v, pose_now, idle_t, w, h, by, hy, dir, col);
     let _ = cr.restore();
     // confetti falls around it (your birthday)
     if let Some(t) = v.confetti_t {
@@ -2427,6 +2687,299 @@ fn draw_bot(cr: &cairo::Context, s: &State, v: &BotView) {
             let _ = cr.fill();
             let _ = cr.restore();
         }
+    }
+}
+
+/// The arm that holds the watering can: forward and a little up.
+const WATER_ARM: f64 = 1.9;
+
+/// 0..1: how high the ball is (six bounces in 4 s, back in its hand at the end).
+fn ball_height(t: f64) -> f64 {
+    if t >= 4.0 { 0.0 } else { (t * PI * 1.5).sin().abs() }
+}
+
+/// 0..1: the cup at its mouth (two sips).
+fn coffee_sip(t: f64) -> f64 {
+    let one = |a: f64| ((t - a) / 0.35).clamp(0.0, 1.0).min(((a + 1.4 - t) / 0.35).clamp(0.0, 1.0));
+    one(1.8).max(one(4.6))
+}
+
+/// A four-pointed twinkle centred on (x, y).
+fn sparkle4(cr: &cairo::Context, x: f64, y: f64, r: f64) {
+    cr.new_path();
+    cr.move_to(x, y - r);
+    cr.curve_to(x, y, x, y, x + r, y);
+    cr.curve_to(x, y, x, y, x, y + r);
+    cr.curve_to(x, y, x, y, x - r, y);
+    cr.curve_to(x, y, x, y, x, y - r);
+    cr.close_path();
+}
+
+/// An emoji centred on x, standing on `bottom`.
+fn emoji_at(cr: &cairo::Context, e: &str, font: &str, x: f64, bottom: f64) {
+    let lay = make_layout(cr, e, font);
+    let (_, ink) = lay.pixel_extents();
+    cr.move_to(x - ink.width() as f64 / 2.0 - ink.x() as f64, bottom - ink.height() as f64 - ink.y() as f64);
+    pangocairo::functions::show_layout(cr, &lay);
+}
+
+const ARM_RGB: (f64, f64, f64) = (0.34, 0.34, 0.38);
+
+/// Something held in both hands while it sits: a book, a drawing pad, a cup.
+fn draw_held(cr: &cairo::Context, pose: Idle, t: f64, w: f64, by: f64, dir: f64) {
+    let arm = |side: f64, to: (f64, f64)| {
+        cr.set_line_width(3.2);
+        cr.set_source_rgba(ARM_RGB.0, ARM_RGB.1, ARM_RGB.2, 1.0);
+        cr.move_to(w / 2.0 + side * 12.5, by + 3.0);
+        cr.line_to(to.0, to.1);
+        let _ = cr.stroke();
+    };
+    match pose {
+        Idle::Read => {
+            let (px, py) = (w / 2.0 + dir, by + 1.0);
+            rounded(cr, px - 9.0, py - 1.5, 18.0, 11.5, 1.5);
+            cr.set_source_rgba(0.62, 0.24, 0.24, 1.0);
+            let _ = cr.fill();
+            cr.set_source_rgba(0.95, 0.93, 0.86, 1.0);
+            cr.rectangle(px - 8.0, py - 0.5, 7.6, 9.5);
+            cr.rectangle(px + 0.4, py - 0.5, 7.6, 9.5);
+            let _ = cr.fill();
+            cr.set_source_rgba(0.45, 0.45, 0.48, 0.8);
+            cr.set_line_width(0.7);
+            for k in 0..3 {
+                let yy = py + 1.8 + k as f64 * 2.2;
+                cr.move_to(px - 6.8, yy);
+                cr.line_to(px - 1.6, yy);
+                cr.move_to(px + 1.6, yy);
+                cr.line_to(px + 6.8, yy);
+            }
+            let _ = cr.stroke();
+            // a page turns over
+            if (3.2..4.0).contains(&t) {
+                let pw = 7.6 * ((t - 3.2) / 0.8 * PI).cos();
+                cr.rectangle(px + pw.min(0.0), py - 0.5, pw.abs(), 9.5);
+                cr.set_source_rgba(1.0, 1.0, 0.97, 1.0);
+                let _ = cr.fill_preserve();
+                cr.set_source_rgba(0.55, 0.55, 0.55, 0.7);
+                cr.set_line_width(0.5);
+                let _ = cr.stroke();
+            }
+            arm(-1.0, (px - 8.0, py + 6.0));
+            arm(1.0, (px + 8.0, py + 6.0));
+        }
+        Idle::Draw => {
+            let (px, py) = (w / 2.0 - dir, by + 1.0);
+            rounded(cr, px - 8.0, py - 1.0, 16.0, 11.0, 1.2);
+            cr.set_source_rgba(0.97, 0.97, 0.95, 1.0);
+            let _ = cr.fill();
+            // a heart, a little more of it each moment
+            let n = ((t / 5.0).min(1.0) * 40.0) as usize;
+            let (cx, cy, k) = (px, py + 4.2, 0.22);
+            let pt = |i: usize| {
+                let a = i as f64 / 40.0 * 2.0 * PI;
+                let x = 16.0 * a.sin().powi(3);
+                let y = 13.0 * a.cos() - 5.0 * (2.0 * a).cos() - 2.0 * (3.0 * a).cos() - (4.0 * a).cos();
+                (cx + x * k, cy - y * k)
+            };
+            cr.set_source_rgba(1.0, 0.36, 0.45, 1.0);
+            cr.set_line_width(1.0);
+            let p0 = pt(0);
+            cr.move_to(p0.0, p0.1);
+            for i in 1..=n {
+                let q = pt(i);
+                cr.line_to(q.0, q.1);
+            }
+            let _ = cr.stroke();
+            let tip = pt(n);
+            arm(-dir, (px - dir * 8.0, py + 6.0));
+            arm(dir, (tip.0 + dir * 2.5, tip.1 - 3.5));
+            // the pencil
+            cr.set_line_cap(cairo::LineCap::Butt);
+            cr.set_line_width(1.6);
+            cr.move_to(tip.0, tip.1);
+            cr.line_to(tip.0 + dir * 3.0, tip.1 - 4.5);
+            cr.set_source_rgba(0.98, 0.78, 0.25, 1.0);
+            let _ = cr.stroke();
+            cr.set_line_cap(cairo::LineCap::Round);
+        }
+        Idle::Coffee => {
+            let lift = coffee_sip(t);
+            let (px, py) = (w / 2.0 + dir * 2.0, by + 3.0 - lift * 8.0);
+            if lift < 0.1 {
+                cr.set_line_width(0.9);
+                for k in 0..2 {
+                    let ph = (t * 0.7 + k as f64 * 0.5).fract();
+                    let x0 = px - 1.2 + k as f64 * 2.4;
+                    let y0 = py - 1.0 - ph * 7.0;
+                    cr.move_to(x0, y0);
+                    cr.curve_to(x0 - 1.2, y0 - 1.3, x0 + 1.2, y0 - 2.6, x0, y0 - 3.9);
+                    cr.set_source_rgba(1.0, 1.0, 1.0, 0.55 * (1.0 - ph));
+                    let _ = cr.stroke();
+                }
+            }
+            cr.new_path();
+            cr.arc(px + dir * 4.0, py + 3.6, 1.8, 0.0, 2.0 * PI);
+            cr.set_line_width(1.1);
+            cr.set_source_rgba(0.93, 0.93, 0.95, 1.0);
+            let _ = cr.stroke();
+            rounded(cr, px - 3.5, py, 7.0, 7.5, 1.6);
+            let _ = cr.fill();
+            cr.rectangle(px - 2.6, py + 0.6, 5.2, 1.3);
+            cr.set_source_rgba(0.45, 0.28, 0.16, 1.0);
+            let _ = cr.fill();
+            arm(-1.0, (px - 4.0, py + 4.5));
+            arm(1.0, (px + 4.0, py + 4.5));
+        }
+        _ => {}
+    }
+}
+
+/// What goes with a pose, drawn over everything: a ball, a plant, notes, stars, ideas.
+#[allow(clippy::too_many_arguments)]
+fn draw_props(cr: &cairo::Context, v: &BotView, pose: Idle, t: f64, w: f64, h: f64, by: f64, hy: f64, dir: f64, col: (f64, f64, f64)) {
+    // where the hand on the side it faces is, for an arm at angle `a`
+    let hand = |a: f64| (w / 2.0 + dir * (12.5 + a.sin() * 9.0), by + 3.0 + a.cos() * 9.0);
+    match pose {
+        Idle::Ball => {
+            let up = ball_height(t);
+            let (bx, bally) = (w / 2.0 + dir * 6.0, hy - 3.0 - up * 18.0);
+            cr.new_path();
+            cr.arc(bx, bally, 2.7, 0.0, 2.0 * PI);
+            cr.set_source_rgba(1.0, 0.55, 0.22, 1.0);
+            let _ = cr.fill();
+            cr.set_line_width(0.7);
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.85);
+            cr.move_to(bx - 2.5, bally - 0.6);
+            cr.curve_to(bx - 0.8, bally + 0.9, bx + 0.8, bally + 0.9, bx + 2.5, bally - 0.6);
+            let _ = cr.stroke();
+        }
+        Idle::Water => {
+            let px = w / 2.0 + dir * 23.0;
+            let grow = 1.5 + 3.0 * ((t - 0.8) / 3.0).clamp(0.0, 1.0);
+            let soil = h - 4.0;
+            // the sprout grows as it is watered
+            cr.set_line_width(1.0);
+            cr.set_source_rgba(0.30, 0.72, 0.35, 1.0);
+            cr.move_to(px, soil);
+            cr.line_to(px, soil - grow);
+            let _ = cr.stroke();
+            for side in [-1.0, 1.0] {
+                let _ = cr.save();
+                cr.translate(px + side * 1.5, soil - grow + 0.8);
+                cr.rotate(-side * 0.5);
+                cr.scale(1.6, 0.85);
+                cr.new_path();
+                cr.arc(0.0, 0.0, 1.0, 0.0, 2.0 * PI);
+                let _ = cr.restore();
+                let _ = cr.fill();
+            }
+            // the pot
+            cr.move_to(px - 2.8, soil);
+            cr.line_to(px + 2.8, soil);
+            cr.line_to(px + 2.0, h);
+            cr.line_to(px - 2.0, h);
+            cr.close_path();
+            cr.set_source_rgba(0.80, 0.45, 0.30, 1.0);
+            let _ = cr.fill();
+            cr.rectangle(px - 3.2, soil - 0.8, 6.4, 1.3);
+            cr.set_source_rgba(0.68, 0.36, 0.24, 1.0);
+            let _ = cr.fill();
+            // the can, and drops from its spout
+            let hd = hand(WATER_ARM);
+            rounded(cr, hd.0 - 2.75, hd.1 - 2.0, 5.5, 4.2, 1.0);
+            cr.set_source_rgba(0.45, 0.68, 0.88, 1.0);
+            let _ = cr.fill();
+            let spout = (hd.0 + dir * 4.6, hd.1 + 1.4);
+            cr.set_line_width(1.0);
+            cr.move_to(hd.0 + dir * 2.2, hd.1 - 0.2);
+            cr.line_to(spout.0, spout.1);
+            let _ = cr.stroke();
+            if (0.8..3.8).contains(&t) {
+                let end = (px, soil - grow - 0.5);
+                for k in 0..3 {
+                    let ph = (t * 2.2 + k as f64 / 3.0).fract();
+                    cr.new_path();
+                    cr.arc(spout.0 + (end.0 - spout.0) * ph, spout.1 + (end.1 - spout.1) * ph, 0.7, 0.0, 2.0 * PI);
+                    cr.set_source_rgba(0.55, 0.80, 1.0, 0.9);
+                    let _ = cr.fill();
+                }
+            }
+        }
+        Idle::Whistle => {
+            for k in 0..2 {
+                let ph = (t * 0.6 + k as f64 * 0.5).fract();
+                let x = w / 2.0 + dir * (15.0 + ph * 6.0) + (ph * 9.0).sin();
+                let y = hy + 16.0 - ph * 30.0;
+                let lay = make_layout(cr, if k == 0 { "♪" } else { "♫" }, "Inter Bold 7");
+                cr.set_source_rgba(col.0, col.1, col.2, (1.0 - ph).min(ph * 4.0).min(1.0));
+                cr.move_to(x - 3.0, y);
+                pangocairo::functions::show_layout(cr, &lay);
+            }
+        }
+        Idle::Stargaze => {
+            for (sx, sy, ph, r) in [(w / 2.0 - 18.0, hy - 11.0, 0.0, 3.6), (w / 2.0 + 2.0, hy - 19.0, 2.1, 4.2), (w / 2.0 + 19.0, hy - 8.0, 4.2, 3.2), (w / 2.0 - 7.0, hy - 21.0, 1.0, 2.4)] {
+                let a = 0.5 + 0.5 * ((t * 3.0 + ph).sin() * 0.5 + 0.5);
+                sparkle4(cr, sx, sy, r * (0.7 + 0.3 * a));
+                cr.set_source_rgba(1.0, 0.95, 0.7, a);
+                let _ = cr.fill();
+            }
+            // a shooting star
+            if (2.6..3.4).contains(&t) {
+                let f = (t - 2.6) / 0.8;
+                let (x, y) = (w * (0.92 - 0.8 * f), hy - 22.0 + 12.0 * f);
+                let g = cairo::LinearGradient::new(x, y, x + 9.0, y - 4.5);
+                g.add_color_stop_rgba(0.0, 1.0, 1.0, 1.0, 1.0 - f * 0.5);
+                g.add_color_stop_rgba(1.0, 1.0, 1.0, 1.0, 0.0);
+                let _ = cr.set_source(&g);
+                cr.set_line_width(1.2);
+                cr.move_to(x, y);
+                cr.line_to(x + 9.0, y - 4.5);
+                let _ = cr.stroke();
+            }
+        }
+        Idle::Ponder => {
+            if t < 2.4 {
+                let (bx, top) = (w / 2.0 - dir * 15.0, hy - 1.0);
+                for k in 0..3 {
+                    if t > 0.4 + k as f64 * 0.5 {
+                        let kf = k as f64;
+                        cr.new_path();
+                        cr.arc(bx - dir * kf * 2.5, top - kf * 4.5, 1.0 + kf * 0.5, 0.0, 2.0 * PI);
+                        cr.set_source_rgba(1.0, 1.0, 1.0, 0.85);
+                        let _ = cr.fill();
+                    }
+                }
+            } else {
+                emoji_at(cr, "💡", "Noto Color Emoji 9", w / 2.0 - dir * 15.0, hy - 1.0);
+            }
+        }
+        Idle::Pick => {
+            if t < 1.1 {
+                if let Some(item) = v.pick {
+                    emoji_at(cr, item, "Noto Color Emoji 8", w / 2.0 + dir * 15.0, h);
+                }
+            }
+            if t < 0.7 {
+                let lay = make_layout(cr, "!", "Inter Black 9");
+                cr.set_source_rgba(1.0, 0.8, 0.25, 1.0);
+                cr.move_to(w / 2.0 + dir * 17.0 - 1.5, hy - 12.0);
+                pangocairo::functions::show_layout(cr, &lay);
+            }
+        }
+        Idle::Sneeze => {
+            if (1.0..1.6).contains(&t) {
+                let f = (t - 1.0) / 0.6;
+                for k in 0..4 {
+                    let a = -0.5 + k as f64 * 0.33;
+                    let r = 3.0 + f * 8.0;
+                    cr.new_path();
+                    cr.arc(w / 2.0 + dir * (16.0 + r * a.cos()), hy + 21.0 + r * a.sin(), 0.8, 0.0, 2.0 * PI);
+                    cr.set_source_rgba(1.0, 1.0, 1.0, 1.0 - f);
+                    let _ = cr.fill();
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -2533,6 +3086,19 @@ pub fn portrait(st: &S, path: &str, scale: f64, kind: &str) -> Result<(), String
             if let Some(i) = Idle::from_name(n) {
                 v.idle = i;
                 v.idle_t = i.secs().map_or(0.0, |s| s * 0.45);
+                if i == Idle::Pick {
+                    v.pick = Some("🌰");
+                }
+            }
+            // a moment of a pose: "read@3.5"
+            if let Some((name, at)) = n.split_once('@') {
+                if let (Some(i), Ok(t)) = (Idle::from_name(name), at.parse::<f64>()) {
+                    v.idle = i;
+                    v.idle_t = t;
+                    if i == Idle::Pick {
+                        v.pick = Some("🌰");
+                    }
+                }
             }
             if let Some(item) = n.strip_prefix("carry:") {
                 v.carry = Some(item.to_string());
@@ -2693,6 +3259,8 @@ pub fn trip_leave(st: &S) {
             d.gait = Gait::Fall { vy: 0.0, from: d.feet };
         }
         d.trip = Trip::Leaving;
+        d.trip_at = Instant::now();
+        d.pick = None;
         d.trip_side = if d.x < d.width / 2.0 { -1.0 } else { 1.0 };
         d.dir = d.trip_side;
         d.target = trip_target(Trip::Leaving, d.trip_side, d.width);
@@ -2732,7 +3300,15 @@ pub fn trip_home(st: &S, done: bool) {
             }
             Trip::Away => {
                 d.trip = Trip::Back;
-                d.found = done.then(|| buddy::pick(r));
+                // a finished session: anything (the rare things too); ended
+                // early after ten minutes or more: something ordinary
+                d.found = if done {
+                    Some(buddy::pick(r))
+                } else if d.trip_at.elapsed() >= Duration::from_secs(600) {
+                    Some(buddy::pick_common(r))
+                } else {
+                    None
+                };
                 d.carry = d.found.map(|f| f.0.to_string());
                 d.x = if d.trip_side < 0.0 { -24.0 } else { d.width + 24.0 };
                 d.feet = d.floor;

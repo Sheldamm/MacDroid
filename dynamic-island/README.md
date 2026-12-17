@@ -58,6 +58,17 @@ windows from the same X events the notch uses (no polling).
 
 While a Focus session runs it goes exploring: it walks off the screen and comes
 back when the session ends, carrying something it found (24 things, some rare).
+A session ended early after ten minutes or more still brings back something
+ordinary. On its walks it also spots things on the floor now and then (every 30
+to 60 minutes, the first within 15 minutes for a new friend) and picks them up;
+the rare things only come from finished focus sessions. A running focus session
+survives a restart of the island (`$XDG_RUNTIME_DIR/shellbot-focus`).
+
+While it rests it picks one of 22 poses, weighted by the hour (coffee in the
+morning, stargazing at night) and never the same one twice in a row: sit, phone,
+polish, stretch, yawn, read, draw, coffee, ball, water, whistle, sneeze, stars,
+ponder and more. Try one with `dynamic-island --robot read` (or `draw`, `coffee`,
+`ball`, `water`, `whistle`, `sneeze`, `stars`, `ponder`, `pick`).
 They go on its shelf (dashboard › Health › Its shelf) with a few counts of your
 time together: minutes, focus sessions, pets, glasses of water and breaks. These
 are kept in `~/.local/share/macbar/shellbot.json`.

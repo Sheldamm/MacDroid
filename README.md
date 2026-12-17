@@ -72,7 +72,11 @@ Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](
 
 ![Twelve Shell Bot poses: sits down, checks its screen, wipes its face, stretches, yawns, being petted, umbrella in the rain, dances to music, flies onto windows, brings back a find, your birthday, asleep](screenshots/shell-bot-poses.png)
 
-**Its shelf.** Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
+**…and ten more while it rests.** It picks one by the hour (coffee in the morning, stars at night) and never does the same thing twice in a row:
+
+![Ten more Shell Bot poses: reads a book, draws you a heart, morning coffee, keepy-uppy with a ball on its head, waters its plant, whistles a tune, achoo, stargazing at night, gets an idea, finds something on the floor](screenshots/shell-bot-poses-2.png)
+
+**Its shelf.** On its walks it now and then spots something on the floor and picks it up (about once every half hour to an hour; a new friend gets the first find within 15 minutes). The rare things (a fallen star, a toy UFO, a golden egg) only come back from a finished focus session. Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
 
 ![The Health tab with Shell Bot's shelf: 14 of 24 finds, such as a bolt, a paperclip, a cookie, a rubber duck and a star, and counts of time together, focus sessions, pets, glasses of water and breaks](screenshots/shell-bot-shelf.png)
 

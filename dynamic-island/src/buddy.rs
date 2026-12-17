@@ -132,6 +132,20 @@ pub fn pick(r: f64) -> (&'static str, &'static str) {
     (TREASURES[0].0, TREASURES[0].1)
 }
 
+/// Something ordinary (found on a walk): the rare things come from focus sessions.
+pub fn pick_common(r: f64) -> (&'static str, &'static str) {
+    let common = || TREASURES.iter().filter(|t| t.2 >= 5);
+    let total: u32 = common().map(|t| t.2).sum();
+    let mut left = (r.clamp(0.0, 0.9999) * total as f64) as u32;
+    for (e, n, w) in common() {
+        if left < *w {
+            return (e, n);
+        }
+        left -= w;
+    }
+    (TREASURES[0].0, TREASURES[0].1)
+}
+
 pub fn keep(emoji: &str) {
     with(|v| {
         let now = v["found"][emoji].as_u64().unwrap_or(0);
@@ -165,5 +179,15 @@ mod tests {
         assert_eq!(pick(0.99999).0, "🥚");
         let total: u32 = TREASURES.iter().map(|t| t.2).sum();
         assert!(total > 100);
+    }
+
+    #[test]
+    fn walks_find_only_common_things() {
+        for i in 0..100 {
+            let e = pick_common(i as f64 / 100.0).0;
+            let w = TREASURES.iter().find(|t| t.0 == e).unwrap().2;
+            assert!(w >= 5, "{e} is rare");
+        }
+        assert_eq!(pick_common(0.0).0, "🔩");
     }
 }

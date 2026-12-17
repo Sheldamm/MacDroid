@@ -325,7 +325,14 @@ pub(crate) fn shelf_view(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w
         y += 19.0;
     }
     let since = buddy::since();
-    let foot = if since.is_empty() { format!("{} of {total} found", found.len()) } else { format!("{} of {total} found · friends since {since}", found.len()) };
+    let foot = if found.len() < 3 {
+        // a new shelf: say where finds come from
+        format!("{} of {total} found · more come on walks", found.len())
+    } else if since.is_empty() {
+        format!("{} of {total} found", found.len())
+    } else {
+        format!("{} of {total} found · friends since {since}", found.len())
+    };
     text(cr, &foot, cx, (y + 4.0).min(cy + ch - 22.0), w1, "Inter 8", GRAY, a, pango::Alignment::Center);
 }
 
