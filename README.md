@@ -24,7 +24,7 @@ A macOS-style desktop for Debian 13 XFCE, set up with one command: a menu bar, a
 - A [Dynamic Island](#the-dynamic-island) written in Rust: media, notifications, timers and a clipboard shelf under the menu bar.
 - Fixes for what breaks under PRoot on Android: black corners in rofi, browsers that crash on start, no backlight.
 - Its [own theme](#its-own-look), light and dark. `--theme=whitesur` uses WhiteSur instead.
-- The app grid opens in about half a second on a phone. MIT license.
+- The app grid opens in about half a second on an Android tablet. MIT license.
 
 [Install (three commands)](#install)
 
@@ -40,7 +40,7 @@ Shell Bot also runs on its own on any Linux desktop (XFCE, GNOME, KDE Plasma, Ci
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
 ```
 
-Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it. Its own page: **[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**.
+Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it. Its own page: [sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/).
 
 What it does:
 
@@ -52,7 +52,7 @@ What it does:
 - Calls you by your name ("Good morning, Mia!") and says notifications in a speech bubble.
 - Drag it anywhere; let go and it falls, or lands on the window under it.
 - Follows the pointer with its eyes, dances to music, falls asleep at night, and reminds you to drink water, rest your eyes and stand up. On your birthday it wears a party hat.
-- Uses about 1% of one CPU core on a phone. It listens for window changes from the X server instead of polling.
+- Uses about 1% of one CPU core on an Android tablet. It listens for window changes from the X server instead of polling.
 
 <br clear="right">
 
@@ -60,19 +60,23 @@ What it does:
 |---|---|
 | ![Shell Bot flies up onto a text editor's title bar with a spinning antenna, stands there, then falls with a "Whoa!" when the window is minimized](screenshots/shell-bot-climb.gif) | ![The pointer rubs Shell Bot's head: hearts float up, it blushes with happy eyes, then says "I like you too"](screenshots/shell-bot-pet.gif) |
 
-**Twelve faces in the island**
+### Twelve faces in the island
 
 ![Shell Bot's faces in the Dynamic Island: happy, surprised, giggle, dizzy, shy, proud, sleep, music, hot, yawn, focus and charged](screenshots/shell-bot-expressions.png)
 
-**At the bottom of the screen**
+### At the bottom of the screen
 
 ![Twelve Shell Bot poses: sits down, checks its screen, wipes its face, stretches, yawns, being petted, umbrella in the rain, dances to music, flies onto windows, brings back a find, your birthday, asleep](screenshots/shell-bot-poses.png)
 
-**…and ten more while it rests.** It picks one by the hour (coffee in the morning, stars at night) and never does the same thing twice in a row:
+### Ten more while it rests
+
+It picks one by the hour (coffee in the morning, stars at night) and never does the same thing twice in a row:
 
 ![Ten more Shell Bot poses: reads a book, draws you a heart, morning coffee, keepy-uppy with a ball on its head, waters its plant, whistles a tune, achoo, stargazing at night, gets an idea, finds something on the floor](screenshots/shell-bot-poses-2.png)
 
-**Its shelf.** On its walks it now and then spots something on the floor and picks it up (about once every half hour to an hour; a new friend gets the first find within 15 minutes). The rare things (a fallen star, a toy UFO, a golden egg) only come back from a finished focus session. Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
+### Its shelf
+
+On its walks it now and then spots something on the floor and picks it up (about once every half hour to an hour; a new friend gets the first find within 15 minutes). The rare things (a fallen star, a toy UFO, a golden egg) only come back from a finished focus session. Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
 
 ![The Health tab with Shell Bot's shelf: 14 of 24 finds, such as a bolt, a paperclip, a cookie, a rubber duck and a star, and counts of time together, focus sessions, pets, glasses of water and breaks](screenshots/shell-bot-shelf.png)
 
@@ -98,7 +102,7 @@ Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an ex
 
 ## Its own look
 
-MacDroid has its own theme, drawn by a small Rust program in [theme/](theme/) (`theme/build.sh` redraws it into [themes/](themes/)). It is Mac-like, not a copy of macOS.
+MacDroid has its own theme, drawn by a small Rust program in [theme/](theme/) (`theme/build.sh` redraws it into [themes/](themes/)). It borrows the Mac's layout, with its own colors, window buttons and wallpapers.
 
 | Light | Dark |
 |---|---|
@@ -117,11 +121,10 @@ Icons and cursors come from WhiteSur. `./install.sh --theme=whitesur` uses the W
 
 ## What you get
 
-
 ![Menu bar](screenshots/menubar.png)
 ![Dock](screenshots/dock.png)
 
-- **Menu bar** at the top. It has:
+- A menu bar at the top, with:
   - a Debian-logo system menu;
   - the menus of the active app;
   - Wi-Fi status;
@@ -129,15 +132,15 @@ Icons and cursors come from WhiteSur. `./install.sh --theme=whitesur` uses the W
   - Control Center;
   - search;
   - the clock.
-- **Dock** (Plank) with MacDroid's frosted style and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
-- **Apps**: a full-screen app grid with categories (Productivity, Internet, ...), built on rofi and cached so it opens in about half a second.
-- **Spotlight**: search apps, clipboard history and emoji.
-- **Dynamic Island** (Rust, GTK 3), which replaces xfce4-notifyd: see [above](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
-- **Quick Look** in Thunar (Ctrl+Y).
-- **Screenshots** in the same style as macOS shortcuts.
-- **Window buttons** on the left, in MacDroid's squircle style.
-- **Software brightness** overlay, because PRoot cannot reach the backlight.
-- **Theme**: [MacDroid's own](#its-own-look) GTK and window theme, WhiteSur icons and cursors, the Inter font and MacDroid wallpapers.
+- A dock (Plank) with MacDroid's frosted style and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
+- A full-screen app grid with categories (Productivity, Internet, ...), built on rofi and cached so it opens in about half a second.
+- Spotlight, to search apps, clipboard history and emoji.
+- The Dynamic Island (Rust, GTK 3), which replaces xfce4-notifyd: see [above](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
+- Quick Look in Thunar (Ctrl+Y).
+- Screenshots with the same shortcuts as macOS.
+- Window buttons on the left, in MacDroid's squircle style.
+- A software brightness overlay, because PRoot cannot reach the backlight.
+- [MacDroid's own](#its-own-look) GTK and window theme, with WhiteSur icons and cursors, the Inter font and MacDroid wallpapers.
 
 ### Shortcuts
 
@@ -185,16 +188,27 @@ The ready-made builds come from [GitHub Actions](.github/workflows/release.yml) 
 
 ## Tiny Computer notes
 
-- **Patched rofi.** Tiny Computer's X server (Xtigervnc) lists 32-bit visuals without alpha after the real ARGB ones. rofi takes the last one, so Apps and Spotlight get black corners. [rofi-argb/](rofi-argb/) has a small patch that picks a real ARGB visual. `install.sh` installs it (a ready-made package, or built from Debian's rofi source) and holds the package.
-- **Browsers and VS Code under PRoot.** When the installer detects PRoot, the Brave, Chromium and VS Code launchers get `--no-sandbox`. Brave also gets `--disable-gpu`, because VirGL has no GLES3.
-- **Chrome, Chromium, Brave or Edge show "Error code: 5", or libc6 cannot be upgraded.** Tiny Container passes the whole `uname -a` line as PRoot's `--kernel-release`, so `uname -r` says "Linux localhost 6.17.0-PRoot-Distro #1 SMP …". Chromium cannot parse it ([#615](https://github.com/Cateners/tiny_container/issues/615)), and neither can libc6's install script ([#616](https://github.com/Cateners/tiny_container/issues/616), [#621](https://github.com/Cateners/tiny_container/issues/621)). One command shortens it in `/.tiny.yaml`, with a backup and `--undo`:
+### Patched rofi
 
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-uname.sh | sh
-  ```
+Tiny Computer's X server (Xtigervnc) lists 32-bit visuals without alpha after the real ARGB ones. rofi takes the last one, so Apps and Spotlight get black corners. [rofi-argb/](rofi-argb/) has a small patch that picks a real ARGB visual. `install.sh` installs it (a ready-made package, or built from Debian's rofi source) and holds the package.
 
-  Then force-stop Tiny Container and open it again. If a libc6 upgrade had failed: `sudo dpkg --configure -a && sudo apt -f install`. The same fix is proposed upstream in [tiny-computer/images#2](https://github.com/tiny-computer/images/pull/2).
-- **Wi-Fi and battery.** PRoot cannot see Wi-Fi devices or the battery. The Wi-Fi icon shows only whether the internet is reachable, and there is no battery icon.
+### Browsers and VS Code under PRoot
+
+When the installer detects PRoot, the Brave, Chromium and VS Code launchers get `--no-sandbox`. Brave also gets `--disable-gpu`, because VirGL has no GLES3.
+
+### Chrome, Chromium, Brave or Edge show "Error code: 5", or libc6 cannot be upgraded
+
+Tiny Container passes the whole `uname -a` line as PRoot's `--kernel-release`, so `uname -r` says "Linux localhost 6.17.0-PRoot-Distro #1 SMP …". Chromium cannot parse it ([#615](https://github.com/Cateners/tiny_container/issues/615)), and neither can libc6's install script ([#616](https://github.com/Cateners/tiny_container/issues/616), [#621](https://github.com/Cateners/tiny_container/issues/621)). One command shortens it in `/.tiny.yaml`, with a backup and `--undo`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-uname.sh | sh
+```
+
+Then force-stop Tiny Container and open it again. If a libc6 upgrade had failed: `sudo dpkg --configure -a && sudo apt -f install`. The same fix is proposed upstream in [tiny-computer/images#2](https://github.com/tiny-computer/images/pull/2).
+
+### Wi-Fi and battery
+
+PRoot cannot see Wi-Fi devices or the battery. The Wi-Fi icon shows only whether the internet is reachable, and there is no battery icon.
 
 ## Uninstall
 

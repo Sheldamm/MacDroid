@@ -9,7 +9,7 @@ A small black capsule (iPhone proportions) floats just below the menu bar, at th
 
 | State | Shows |
 |---|---|
-| Idle | the robot, the time and the robot, the time, or a plain capsule (`idle` setting) |
+| Idle | the robot, the clock and the robot, the clock alone, or a plain capsule (`idle` setting) |
 | Compact | music or video playing: album art and a waveform |
 | Expanded | hover or click: art, title, artist, progress bar, previous / play-pause / next |
 | Banner | text copied, screenshot saved, Wi-Fi up or down, Dark Mode / Night Shift / brightness, volume |
@@ -63,15 +63,15 @@ ordinary. On its walks it also spots things on the floor now and then (every 30
 to 60 minutes, the first within 15 minutes for a new friend) and picks them up;
 the rare things only come from finished focus sessions. A running focus session
 survives a restart of the island (`$XDG_RUNTIME_DIR/shellbot-focus`).
+The finds go on its shelf (dashboard › Health › Its shelf) with a few counts of
+your time together: minutes, focus sessions, pets, glasses of water and breaks.
+These are kept in `~/.local/share/macbar/shellbot.json`.
 
 While it rests it picks one of 22 poses, weighted by the hour (coffee in the
 morning, stargazing at night) and never the same one twice in a row: sit, phone,
 polish, stretch, yawn, read, draw, coffee, ball, water, whistle, sneeze, stars,
 ponder and more. Try one with `dynamic-island --robot read` (or `draw`, `coffee`,
 `ball`, `water`, `whistle`, `sneeze`, `stars`, `ponder`, `pick`).
-They go on its shelf (dashboard › Health › Its shelf) with a few counts of your
-time together: minutes, focus sessions, pets, glasses of water and breaks. These
-are kept in `~/.local/share/macbar/shellbot.json`.
 
 Give it a name and tell it yours (Settings › Shell Bot): "Good morning, Mia!".
 
@@ -88,7 +88,9 @@ pet, sit, phone, polish, climb, trip, back, birthday, stand).
 
 `dynamic-island --portrait FILE [SCALE] [KIND]` draws Shell Bot into a PNG
 (KIND: plain, wave, sleep, pet, sit, phone, polish, stretch, yawn, rain, dance,
-fly, party or carry:EMOJI).
+fly, party, carry:EMOJI, or one of the resting poses: read, draw, coffee, ball,
+water, whistle, sneeze, stars, ponder, pick). Add `@SECONDS` to draw a pose at a
+moment in its animation, for example `read@3.6`.
 
 It costs little: it looks at the pointer once a second (five times a second while
 the pointer moves), draws frames only while a gesture plays, and repaints only the

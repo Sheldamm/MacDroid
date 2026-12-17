@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文**
 
-**把你的安卓设备变成 Mac 风格的桌面，还有一个住在桌面上的小机器人 Shell Bot。**
+**你的安卓设备，配上 Mac 风格的桌面，还有住在上面的小机器人 Shell Bot。**
 
 一条命令为 Debian 13 XFCE 装好 macOS 风格的桌面：菜单栏、Dock、Spotlight、应用网格和灵动岛（Dynamic Island）。它专为 [小小电脑 Tiny Computer](https://github.com/Cateners/tiny_container)（安卓上 PRoot 运行的 Debian）制作，在普通的 Debian XFCE 上也能用。
 
@@ -18,7 +18,7 @@
 - 用 Rust 编写的[灵动岛](#灵动岛)：菜单栏下方的媒体、通知、计时器和剪贴板。
 - 修好 PRoot 下安卓常见的问题：rofi 的黑色圆角、浏览器启动就崩溃、无法调节亮度。
 - [自己的主题](#自己的外观)，有浅色和深色。`--theme=whitesur` 改用 WhiteSur。
-- 在手机上应用网格约半秒打开。MIT 许可证。
+- 在安卓平板上应用网格约半秒打开。MIT 许可证。
 
 [安装（三条命令）](#安装)
 
@@ -34,7 +34,7 @@ Shell Bot 也可以单独运行在任何 Linux 桌面上（XFCE、GNOME、KDE Pl
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
 ```
 
-右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。主页：**[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**。
+右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。主页：[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)。
 
 它会做的事：
 
@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 - 会叫你的名字（"Good morning, Mia!"），通知会以气泡的形式从它嘴里说出来。
 - 可以拖到任何地方；松手就会掉下来，或者落在下方的窗口上。
 - 眼睛跟着鼠标，跟着音乐跳舞，晚上会睡觉，还会提醒你喝水、让眼睛休息和起身活动。你生日那天它会戴上派对帽。
-- 在手机上只占约 1% 的单核 CPU；它监听 X 服务器的窗口变化，而不是轮询。
+- 在安卓平板上只占约 1% 的单核 CPU；它监听 X 服务器的窗口变化，而不是轮询。
 
 <br clear="right">
 
@@ -54,19 +54,23 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 |---|---|
 | ![Shell Bot 转着天线飞到文本编辑器的标题栏上，窗口最小化后 "Whoa!" 一声掉下来](screenshots/shell-bot-climb.gif) | ![鼠标蹭 Shell Bot 的头：爱心飘起，它脸红并说 "I like you too"](screenshots/shell-bot-pet.gif) |
 
-**灵动岛里的十二种表情**
+### 灵动岛里的十二种表情
 
 ![Shell Bot 在灵动岛里的表情](screenshots/shell-bot-expressions.png)
 
-**屏幕底部的 Shell Bot**
+### 屏幕底部的 Shell Bot
 
 ![十二个 Shell Bot 姿势：坐下、看屏幕、擦脸、伸懒腰、打哈欠、被摸头、雨中撑伞、跟音乐跳舞、飞上窗口、带回发现、你的生日、睡觉](screenshots/shell-bot-poses.png)
 
-**休息时还有十个新动作。** 按时间挑选（早上喝咖啡，晚上看星星），不会连续做同一件事：
+### 休息时的另外十个动作
+
+它按时间挑选（早上喝咖啡，晚上看星星），不会连续做同一件事：
 
 ![另外十个 Shell Bot 姿势：看书、给你画爱心、早晨咖啡、用头颠球、给小植物浇水、吹口哨、打喷嚏、夜里看星星、想到好主意、在地上发现东西](screenshots/shell-bot-poses-2.png)
 
-**它的收藏架。** 散步时它偶尔会在地上发现东西并捡起来（大约每半小时到一小时一次；新朋友 15 分钟内就会有第一件）。稀有的东西（流星、玩具飞碟、金蛋）只有完成专注后才会带回。在 **仪表盘 › Health › Its shelf** 查看它带回的东西和你们一起度过的时间：
+### 它的收藏架
+
+散步时它偶尔会在地上发现东西并捡起来（大约每半小时到一小时一次；新朋友 15 分钟内就会有第一件）。稀有的东西（流星、玩具飞碟、金蛋）只有完成专注后才会带回。在 **仪表盘 › Health › Its shelf** 查看它带回的东西和你们一起度过的时间：
 
 ![Shell Bot 的收藏架：已找到 24 件中的 14 件，以及一起的时间、专注次数、摸头次数、喝水杯数和休息次数](screenshots/shell-bot-shelf.png)
 
@@ -88,7 +92,7 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 ## 自己的外观
 
-MacDroid 的主题由 [theme/](theme/) 里的一个小 Rust 程序绘制。它像 Mac，但不是 macOS 的复制品。
+MacDroid 的主题由 [theme/](theme/) 里的一个小 Rust 程序绘制。它借用 Mac 的布局，配色、窗口按钮和壁纸都是自己的。
 
 | 浅色 | 深色 |
 |---|---|
@@ -126,16 +130,27 @@ cd MacDroid
 
 ## 小小电脑（Tiny Computer）说明
 
-- **rofi 补丁。** 小小电脑的 X 服务器（Xtigervnc）会在真正的 ARGB 视觉之后列出没有 alpha 的 32 位视觉，rofi 选了最后一个，所以应用网格和 Spotlight 会出现黑色圆角。[rofi-argb/](rofi-argb/) 里的小补丁会选择真正的 ARGB 视觉。
-- **PRoot 下的浏览器和 VS Code。** 安装程序检测到 PRoot 时，会给 Brave、Chromium 和 VS Code 的启动器加上 `--no-sandbox`；Brave 还会加上 `--disable-gpu`。
-- **Chrome、Chromium、Brave、Edge 每个页面都显示"错误代码：5"，或 libc6 无法升级。** 小小容器把整行 `uname -a` 作为 PRoot 的 `--kernel-release` 传入，`uname -r` 变成 "Linux localhost 6.17.0-PRoot-Distro #1 SMP …"。Chromium 无法解析（[#615](https://github.com/Cateners/tiny_container/issues/615)），libc6 的安装脚本也无法解析（[#616](https://github.com/Cateners/tiny_container/issues/616)、[#621](https://github.com/Cateners/tiny_container/issues/621)）。一条命令即可在 `/.tiny.yaml` 中改为简短版本（会自动备份，可用 `--undo` 撤销）：
+### rofi 补丁
 
-  ```sh
-  curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-uname.sh | sh
-  ```
+小小电脑的 X 服务器（Xtigervnc）会在真正的 ARGB 视觉之后列出没有 alpha 的 32 位视觉，rofi 选了最后一个，所以应用网格和 Spotlight 会出现黑色圆角。[rofi-argb/](rofi-argb/) 里的小补丁会选择真正的 ARGB 视觉。
 
-  然后在安卓设置中强行停止小小容器，再重新打开。如果之前 libc6 升级失败：`sudo dpkg --configure -a && sudo apt -f install`。
-- **Wi-Fi 和电池。** PRoot 看不到 Wi-Fi 设备和电池，所以 Wi-Fi 图标只显示能否上网，也没有电池图标。
+### PRoot 下的浏览器和 VS Code
+
+安装程序检测到 PRoot 时，会给 Brave、Chromium 和 VS Code 的启动器加上 `--no-sandbox`；Brave 还会加上 `--disable-gpu`。
+
+### Chrome、Chromium、Brave、Edge 每个页面都显示"错误代码：5"，或 libc6 无法升级
+
+小小容器把整行 `uname -a` 作为 PRoot 的 `--kernel-release` 传入，`uname -r` 变成 "Linux localhost 6.17.0-PRoot-Distro #1 SMP …"。Chromium 无法解析（[#615](https://github.com/Cateners/tiny_container/issues/615)），libc6 的安装脚本也无法解析（[#616](https://github.com/Cateners/tiny_container/issues/616)、[#621](https://github.com/Cateners/tiny_container/issues/621)）。一条命令即可在 `/.tiny.yaml` 中改为简短版本（会自动备份，可用 `--undo` 撤销）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/fix-uname.sh | sh
+```
+
+然后在安卓设置中强行停止小小容器，再重新打开。如果之前 libc6 升级失败：`sudo dpkg --configure -a && sudo apt -f install`。
+
+### Wi-Fi 和电池
+
+PRoot 看不到 Wi-Fi 设备和电池，所以 Wi-Fi 图标只显示能否上网，也没有电池图标。
 
 ## 卸载
 

@@ -13,75 +13,92 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot.png">
 <style>
-  :root { --bg: #0e1320; --card: #161d2e; --text: #e8ecf4; --dim: #9aa5bb; --accent: #2bc4a8; --line: #26304a; }
+  /* Direction and reasons for these choices: docs/DESIGN.md */
+  :root { --bg: #0e1320; --card: #161d2e; --text: #e8ecf4; --dim: #9aa5bb; --accent: #2bc4a8; --accent-hover: #5ad8c1; --line: #26304a; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a[href], button { cursor: pointer; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 4px; }
   main { max-width: 920px; margin: 0 auto; padding: 48px 20px 64px; }
   header { text-align: center; }
-  header img { width: 120px; image-rendering: auto; }
+  header img { width: 120px; height: auto; }
+  img { max-width: 100%; height: auto; }
   h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 12px 0 10px; letter-spacing: -0.02em; }
   h2 { font-size: 26px; margin: 56px 0 14px; letter-spacing: -0.01em; }
   .lead { color: var(--dim); font-size: 19px; max-width: 640px; margin: 0 auto; }
-  .install { margin: 28px auto 8px; max-width: 760px; background: #0a0f1a; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
-  .install code { flex: 1; white-space: normal; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; color: #d6f5ee; }
-  button { background: var(--accent); color: #062a23; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .install { margin: 28px auto 8px; max-width: 760px; background: #0a0f1a; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; }
+  .install code { flex: 1; white-space: normal; overflow-wrap: anywhere; text-align: left; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; color: #d6f5ee; }
+  button { background: var(--accent); color: #062a23; border: 0; border-radius: 8px; min-height: 44px; min-width: 88px; padding: 10px 16px; font: 600 15px system-ui, sans-serif; }
+  button:hover { background: var(--accent-hover); }
   button:active { transform: translateY(1px); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .note { color: var(--dim); font-size: 14px; text-align: center; }
   .note a, p a, li a, footer a { color: var(--accent); }
   .shots { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 36px; }
   figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   figure img { width: 100%; display: block; }
   figcaption { padding: 10px 14px; color: var(--dim); font-size: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
-  .card b { display: block; margin-bottom: 4px; }
-  .card span { color: var(--dim); font-size: 15px; }
+  .does { margin: 0; padding-left: 1.2em; max-width: 720px; }
+  .does li { margin: 0 0 10px; }
+  .does li::marker { color: var(--accent); }
   .shelf { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: center; }
   .shelf img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
   .shelf p { margin: 0 0 12px; color: var(--dim); }
-  @media (max-width: 680px) { .shelf { grid-template-columns: 1fr; } .shelf img { max-width: 300px; margin: 0 auto; } }
-  .wide img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+  .wide img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; margin-bottom: 14px; }
   footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; text-align: center; }
-  @media (max-width: 680px) { .shots { grid-template-columns: 1fr; } }
+  footer nav a { display: inline-block; padding: 10px 4px; }
+  @media (max-width: 680px) {
+    .shots, .shelf { grid-template-columns: 1fr; }
+    .shelf img { max-width: 300px; margin: 0 auto; }
+    .install { flex-direction: column; align-items: stretch; }
+  }
+  @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 </style>
 </head>
 <body>
 <main>
 <header>
-  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot.png" alt="Shell Bot, a small black robot with white eyes">
+  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot.png" width="340" height="420" fetchpriority="high" alt="Shell Bot, a small black robot with white eyes">
   <h1>Shell Bot, a little robot<br>for your Linux desktop</h1>
   <p class="lead">It walks along the bottom of your screen, climbs onto your windows, likes being petted, and reminds you to drink water and take breaks.</p>
   <div class="install">
     <code id="cmd">curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh</code>
     <button id="copy" type="button">Copy</button>
   </div>
+  <p id="copy-status" class="sr" aria-live="polite"></p>
   <p class="note">Linux desktops (XFCE, GNOME, KDE Plasma, Cinnamon, MATE; on Wayland it climbs X11 windows only) · arm64 and x86_64 · no sudo · <a href="https://github.com/Sheldamm/MacDroid/blob/main/get-shell-bot.sh">read the script first</a></p>
 </header>
 
 <div class="shots">
   <figure>
-    <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-climb.gif" alt="Shell Bot flies up onto a window and rides along when the window moves">
+    <picture>
+      <source srcset="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-climb-still.png" media="(prefers-reduced-motion: reduce)">
+      <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-climb.gif" width="800" height="610" alt="Shell Bot flies up onto a window and rides along when the window moves">
+    </picture>
     <figcaption>It flies up onto a window and rides along when you move it.</figcaption>
   </figure>
   <figure>
-    <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-pet.gif" alt="Rubbing the pointer over Shell Bot's head makes hearts appear">
+    <picture>
+      <source srcset="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-pet-still.png" media="(prefers-reduced-motion: reduce)">
+      <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-pet.gif" width="416" height="256" alt="Rubbing the pointer over Shell Bot's head makes hearts appear">
+    </picture>
     <figcaption>Rub the pointer over its head to pet it.</figcaption>
   </figure>
 </div>
 
 <h2>What it does</h2>
-<div class="grid">
-  <div class="card"><b>Walks and climbs</b><span>Hops over your dock, flies up onto window tops, falls off when you minimize the window.</span></div>
-  <div class="card"><b>Likes company</b><span>Pet it, drag it around, let it fall. It says good morning and welcome back.</span></div>
-  <div class="card"><b>Focus buddy</b><span>Right-click › Focus: it goes exploring and comes back with a find for its shelf.</span></div>
-  <div class="card"><b>Looks after you</b><span>Water, eye-break and stand-up reminders, in a speech bubble. It celebrates your birthday.</span></div>
-  <div class="card"><b>Moods</b><span>Dances to your music, holds an umbrella when it rains, gets sleepy at night.</span></div>
-  <div class="card"><b>Light</b><span>One ~1.2 MB Rust binary, drawn with cairo, no image files. Clicks pass through everywhere but its body.</span></div>
-</div>
+<ul class="does">
+  <li>It hops over your dock, flies up onto window tops and falls off when you minimize the window.</li>
+  <li>Pet it, drag it around and let it fall. It says good morning and welcome back.</li>
+  <li>Pick Focus from its right-click menu and it goes exploring, then comes back with a find for its shelf.</li>
+  <li>Speech bubbles remind you to drink water, rest your eyes and stand up. On your birthday it wears a party hat.</li>
+  <li>It dances to your music, holds an umbrella when it rains and gets sleepy at night.</li>
+  <li>The whole thing is one Rust binary of about 1.4 MB, drawn with cairo, with no image files. Clicks pass through everywhere except its body.</li>
+</ul>
 
 <h2>Its shelf</h2>
 <div class="shelf">
-  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-shelf-window.png" alt="Shell Bot's shelf: a grid of things it found, and how long you have been friends">
+  <img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-shelf-window.png" width="536" height="704" loading="lazy" alt="Shell Bot's shelf: a grid of things it found, and how long you have been friends">
   <div>
     <p>Start a focus session from its right-click menu and Shell Bot heads off exploring. When the session ends it comes back with something it found: a feather, a cookie, a floppy disk, a little rubber duck. On its walks it also spots things on the floor now and then and picks them up. There are 24 things to find; the rarest only come back from a finished focus session.</p>
     <p>The shelf keeps them, with how long you have been friends, your focus sessions, how often you petted it and the glasses of water you drank.</p>
@@ -90,26 +107,46 @@
 
 <h2>Twenty-two poses</h2>
 <p>It picks what to do by the hour: coffee in the morning, stars at night, and never the same thing twice in a row.</p>
-<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-poses.png" alt="Shell Bot in twelve poses: waving, sitting, on its phone, stretching, dancing and more"></div>
-<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-poses-2.png" alt="Ten more Shell Bot poses: reading a book, drawing a heart, morning coffee, keepy-uppy, watering a plant, whistling, sneezing, stargazing, getting an idea, finding something"></div>
+<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-poses.png" width="1360" height="587" loading="lazy" alt="Shell Bot in twelve poses: waving, sitting, on its phone, stretching, dancing and more"></div>
+<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/shell-bot-poses-2.png" width="1360" height="586" loading="lazy" alt="Ten more Shell Bot poses: reading a book, drawing a heart, morning coffee, keepy-uppy, watering a plant, whistling, sneezing, stargazing, getting an idea, finding something"></div>
 
 <h2>Part of MacDroid</h2>
 <p>Shell Bot started in <a href="https://github.com/Sheldamm/MacDroid">MacDroid</a>, a Mac-style XFCE desktop for Android tablets running Debian in PRoot (<a href="https://github.com/Cateners/tiny_container">Tiny Computer / Tiny Container</a>): its own light and dark theme, a dock, Spotlight-style search and a Dynamic Island with media, timers and notifications. On Tiny Container, MacDroid also has a one-command fix for Chrome, Chromium and Brave crashing and for libc6 upgrades failing.</p>
-<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/desktop-dark.png" alt="The MacDroid desktop in dark mode, with a menu bar, the Dynamic Island, a dock and Shell Bot"></div>
+<div class="wide"><img src="https://raw.githubusercontent.com/Sheldamm/MacDroid/main/screenshots/desktop-dark.png" width="1842" height="1200" loading="lazy" alt="The MacDroid desktop in dark mode, with a menu bar, the Dynamic Island, a dock and Shell Bot"></div>
 
 <footer>
-  <a href="https://github.com/Sheldamm/MacDroid">GitHub</a> · <a href="https://github.com/Sheldamm/MacDroid/releases/latest">Latest release</a> · <a href="https://github.com/Sheldamm/MacDroid/discussions">Questions and ideas</a> · <a href="https://github.com/Sheldamm/MacDroid/blob/main/README.zh-CN.md">简体中文</a><br>
+  <nav aria-label="Project links">
+    <a href="https://github.com/Sheldamm/MacDroid">GitHub</a> · <a href="https://github.com/Sheldamm/MacDroid/releases/latest">Latest release</a> · <a href="https://github.com/Sheldamm/MacDroid/discussions">Questions and ideas</a> · <a href="https://github.com/Sheldamm/MacDroid/blob/main/README.zh-CN.md">简体中文</a>
+  </nav>
   Uninstall: <code>sh get-shell-bot.sh --uninstall</code>
 </footer>
 </main>
 <script>
-  document.getElementById('copy').addEventListener('click', function () {
-    var b = this;
-    navigator.clipboard.writeText(document.getElementById('cmd').textContent).then(function () {
-      b.textContent = 'Copied';
-      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+  (function () {
+    var button = document.getElementById('copy');
+    var cmd = document.getElementById('cmd');
+    var status = document.getElementById('copy-status');
+    function show(label, message) {
+      button.textContent = label;
+      status.textContent = message;
+      setTimeout(function () { button.textContent = 'Copy'; }, 2500);
+    }
+    // When the clipboard API is missing or refused, select the command so Ctrl+C works.
+    function selectInstead() {
+      var range = document.createRange();
+      range.selectNodeContents(cmd);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      show('Press Ctrl+C', 'Could not copy. The command is selected: press Ctrl+C.');
+    }
+    button.addEventListener('click', function () {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { selectInstead(); return; }
+      navigator.clipboard.writeText(cmd.textContent).then(function () {
+        show('Copied', 'Command copied.');
+      }, selectInstead);
     });
-  });
+  })();
 </script>
 </body>
 </html>
