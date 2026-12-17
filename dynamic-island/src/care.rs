@@ -139,7 +139,7 @@ pub fn stand_up(st: &S, win: &gtk::Window) {
     let sub = {
         let s = st.borrow();
         chime(&s);
-        format!("{} stretches too", s.cfg.bot_name)
+        crate::i18n::f("{name} stretches too", &[("name", &s.cfg.bot_name)])
     };
     buddy::count("stand", 1);
     let mut e = Event::banner("", "Stand up", &sub);
@@ -171,8 +171,7 @@ pub fn birthday(st: &S, win: &gtk::Window) {
     let (title, sub) = {
         let s = st.borrow();
         chime(&s);
-        let who = if s.cfg.user_name.is_empty() { String::new() } else { format!(", {}", s.cfg.user_name) };
-        (format!("Happy birthday{who}!"), format!("{} made you a party", s.cfg.bot_name))
+        (crate::with_name(crate::i18n::t("Happy birthday!"), &s.cfg.user_name), crate::i18n::f("{name} made you a party", &[("name", &s.cfg.bot_name)]))
     };
     let mut e = Event::banner("", &title, &sub);
     e.robot = Some(robot::Act::Proud);
@@ -185,7 +184,7 @@ pub fn remind_water(st: &S, win: &gtk::Window) {
     let sub = {
         let s = st.borrow();
         chime(&s);
-        format!("{} of {} · click to log", s.care.glasses, s.cfg.water_goal)
+        crate::i18n::f("{n} of {goal} · click to log", &[("n", &s.care.glasses.to_string()), ("goal", &s.cfg.water_goal.to_string())])
     };
     let mut e = Event::banner("", "Time for water", &sub);
     e.robot = Some(robot::Act::Thirsty);
@@ -196,7 +195,7 @@ pub fn remind_water(st: &S, win: &gtk::Window) {
 pub fn eye_break(st: &S, win: &gtk::Window) {
     chime(&st.borrow());
     buddy::count("eyes", 1);
-    let mut e = Event::banner("", "Rest your eyes", "Follow its eyes, 20 s");
+    let mut e = Event::banner("", "Rest your eyes", crate::i18n::t("Follow its eyes, 20 s"));
     e.robot = Some(robot::Act::EyeGym);
     show_event(st, win, e, 20.0);
 }
@@ -216,7 +215,7 @@ pub fn glass(st: &S, win: &gtk::Window, delta: i32) {
         (s.care.glasses, s.cfg.water_goal)
     };
     if delta > 0 && !st.borrow().dash.open {
-        let mut e = Event::banner("", if n >= goal { "Goal reached!" } else { "Nice!" }, &format!("{n} of {goal} glasses today"));
+        let mut e = Event::banner("", if n >= goal { "Goal reached!" } else { "Nice!" }, &crate::i18n::f("{n} of {goal} glasses today", &[("n", &n.to_string()), ("goal", &goal.to_string())]));
         e.robot = Some(if n >= goal { robot::Act::Proud } else { robot::Act::Happy });
         e.ok = true;
         show_event(st, win, e, 2.4);
@@ -238,7 +237,7 @@ fn chip(cr: &cairo::Context, hits: &mut Vec<(String, Rect)>, name: String, label
         cr.set_source_rgba(1.0, 1.0, 1.0, 0.08 * a);
     }
     let _ = cr.fill();
-    text(cr, label, x, y + 5.0, w, "Inter Semi-Bold 8.5", if on { col } else { WHITE }, a, pango::Alignment::Center);
+    text(cr, crate::i18n::t(label), x, y + 5.0, w, "Inter Semi-Bold 8.5", if on { col } else { WHITE }, a, pango::Alignment::Center);
     hits.push((name, (x, y, w, 24.0)));
 }
 
@@ -285,7 +284,7 @@ fn shelf(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, ch: f64,
 /// (with a Back button in the dashboard).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn shelf_view(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, ch: f64, a: f64, back: bool) {
-    text(cr, &format!("{}'s shelf", s.cfg.bot_name), cx + 16.0, cy + 14.0, w1 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
+    text(cr, &crate::i18n::f("{name}'s shelf", &[("name", &s.cfg.bot_name)]), cx + 16.0, cy + 14.0, w1 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
     let found = buddy::found();
     let total = buddy::TREASURES.len();
     if back {
@@ -320,18 +319,20 @@ pub(crate) fn shelf_view(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w
     ];
     let mut y = gy + 4.0 * 30.0 + 8.0;
     for (k, v) in rows {
-        text(cr, k, cx + 16.0, y, w1 - 32.0, "Inter 9", GRAY, a, pango::Alignment::Left);
+        text(cr, crate::i18n::t(k), cx + 16.0, y, w1 - 32.0, "Inter 9", GRAY, a, pango::Alignment::Left);
         text(cr, &v, cx + 16.0, y, w1 - 32.0, "Inter Semi-Bold 9", WHITE, a, pango::Alignment::Right);
         y += 19.0;
     }
     let since = buddy::since();
+    let (n, total) = (found.len().to_string(), total.to_string());
+    let args = [("n", n.as_str()), ("total", total.as_str()), ("since", since.as_str())];
     let foot = if found.len() < 3 {
         // a new shelf: say where finds come from
-        format!("{} of {total} found · more come on walks", found.len())
+        crate::i18n::f("{n} of {total} found · more come on walks", &args)
     } else if since.is_empty() {
-        format!("{} of {total} found", found.len())
+        crate::i18n::f("{n} of {total} found", &args)
     } else {
-        format!("{} of {total} found · friends since {since}", found.len())
+        crate::i18n::f("{n} of {total} found · friends since {since}", &args)
     };
     text(cr, &foot, cx, (y + 4.0).min(cy + ch - 22.0), w1, "Inter 8", GRAY, a, pango::Alignment::Center);
 }
@@ -343,7 +344,7 @@ fn robot_card(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, w1: f64, a: 
     let _ = cr.fill();
     robot::face_in_island(cr, s, false, sx + sw / 2.0, sy + sh / 2.0 - 4.0, 2.6, a);
     s.hits.push(("robot:poke".into(), (sx, sy, sw, sh)));
-    text(cr, mood_text(s), cx, sy + sh + 8.0, w1, "Inter 9.5", GRAY, a, pango::Alignment::Center);
+    text(cr, crate::i18n::t(mood_text(s)), cx, sy + sh + 8.0, w1, "Inter 9.5", GRAY, a, pango::Alignment::Center);
     let mut x = cx + (w1 - (robot::COLORS.len() as f64 * 24.0 - 6.0)) / 2.0;
     let y = sy + sh + 32.0;
     for c in robot::COLORS {
@@ -383,10 +384,10 @@ fn health_cards(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, c
     // water
     let wx = cx + w1 + gap;
     card(cr, wx, cy, w2, ch, a);
-    text(cr, "Water", wx + 16.0, cy + 14.0, w2 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
+    text(cr, crate::i18n::t("Water"), wx + 16.0, cy + 14.0, w2 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
     let goal = s.cfg.water_goal.max(1);
     text(cr, &format!("{} / {}", s.care.glasses, goal), wx, cy + 40.0, w2, "Inter Light 30", WHITE, a, pango::Alignment::Center);
-    text(cr, "glasses today", wx, cy + 84.0, w2, "Inter 9", GRAY, a, pango::Alignment::Center);
+    text(cr, crate::i18n::t("glasses today"), wx, cy + 84.0, w2, "Inter 9", GRAY, a, pango::Alignment::Center);
     // a row of drops
     let n = goal.min(10) as f64;
     let mut dx = wx + (w2 - (n * 15.0 - 5.0)) / 2.0;
@@ -417,46 +418,46 @@ fn health_cards(s: &mut State, cr: &cairo::Context, cx: f64, cy: f64, cw: f64, c
             cr.set_source_rgba(1.0, 1.0, 1.0, 0.1 * a);
         }
         let _ = cr.fill();
-        text(cr, label, bx, by + 7.0, bw, "Inter Semi-Bold 10", if i == 1 { blue } else { WHITE }, a, pango::Alignment::Center);
+        text(cr, crate::i18n::t(label), bx, by + 7.0, bw, "Inter Semi-Bold 10", if i == 1 { blue } else { WHITE }, a, pango::Alignment::Center);
         s.hits.push((name.to_string(), (bx, by, bw, 30.0)));
     }
-    text(cr, "Remind me every", wx + 16.0, by + 44.0, w2 - 32.0, "Inter 9", GRAY, a, pango::Alignment::Left);
+    text(cr, crate::i18n::t("Remind me every"), wx + 16.0, by + 44.0, w2 - 32.0, "Inter 9", GRAY, a, pango::Alignment::Left);
     let cw4 = (w2 - 32.0 - 3.0 * 5.0) / 4.0;
     for (i, m) in WATER_EVERY.iter().enumerate() {
         let on = s.cfg.water_on && s.cfg.water_every == *m;
-        chip(cr, &mut s.hits, format!("water:every:{m}"), &format!("{m}m"), wx + 16.0 + i as f64 * (cw4 + 5.0), by + 64.0, cw4, on, blue, a);
+        chip(cr, &mut s.hits, format!("water:every:{m}"), &crate::i18n::f("{m}m", &[("m", &m.to_string())]), wx + 16.0 + i as f64 * (cw4 + 5.0), by + 64.0, cw4, on, blue, a);
     }
     let on = s.cfg.water_on;
     chip(cr, &mut s.hits, "water:toggle".into(), if on { "Reminders on" } else { "Reminders off" }, wx + 16.0, by + 96.0, w2 - 32.0, on, GREEN, a);
     if on {
         if let Some(m) = mins_left(s.care.next_water) {
-            text(cr, &format!("Next in {m} min · {}:00–{}:00", s.cfg.water_from, s.cfg.water_to), wx, cy + ch - 22.0, w2, "Inter 8.5", GRAY, a, pango::Alignment::Center);
+            text(cr, &crate::i18n::f("Next in {m} min · {from}:00–{to}:00", &[("m", &m.to_string()), ("from", &s.cfg.water_from.to_string()), ("to", &s.cfg.water_to.to_string())]), wx, cy + ch - 22.0, w2, "Inter 8.5", GRAY, a, pango::Alignment::Center);
         }
     }
 
     // eye break
     let ex = wx + w2 + gap;
     card(cr, ex, cy, w2, ch, a);
-    text(cr, "Eye break", ex + 16.0, cy + 14.0, w2 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
+    text(cr, crate::i18n::t("Eye break"), ex + 16.0, cy + 14.0, w2 - 32.0, "Inter Semi-Bold 11", WHITE, a, pango::Alignment::Left);
     let every = s.cfg.eye_break;
-    let big = if every == 0 { "Off".to_string() } else { format!("{every} min") };
+    let big = if every == 0 { crate::i18n::t("Off").to_string() } else { crate::i18n::f("{m} min", &[("m", &every.to_string())]) };
     text(cr, &big, ex, cy + 40.0, w2, "Inter Light 30", WHITE, a, pango::Alignment::Center);
-    text(cr, "a short eye workout", ex + 12.0, cy + 84.0, w2 - 24.0, "Inter 9", GRAY, a, pango::Alignment::Center);
+    text(cr, crate::i18n::t("a short eye workout"), ex + 12.0, cy + 84.0, w2 - 24.0, "Inter 9", GRAY, a, pango::Alignment::Center);
     let cw5 = (w2 - 32.0 - 2.0 * 5.0) / 3.0;
     for (i, m) in EYES_EVERY.iter().enumerate() {
         let (row, col) = (i / 3, i % 3);
-        let label = if *m == 0 { "Off".to_string() } else { format!("{m}m") };
+        let label = if *m == 0 { "Off".to_string() } else { crate::i18n::f("{m}m", &[("m", &m.to_string())]) };
         chip(cr, &mut s.hits, format!("eyes:every:{m}"), &label, ex + 16.0 + col as f64 * (cw5 + 5.0), cy + 110.0 + row as f64 * 30.0, cw5, every == *m, (0.36, 0.95, 0.78), a);
     }
     let (bx, bw) = (ex + 16.0, w2 - 32.0);
     rounded(cr, bx, by + 64.0, bw, 30.0, 15.0);
     cr.set_source_rgba(0.36, 0.95, 0.78, 0.22 * a);
     let _ = cr.fill();
-    text(cr, "Start now", bx, by + 71.0, bw, "Inter Semi-Bold 10", (0.36, 0.95, 0.78), a, pango::Alignment::Center);
+    text(cr, crate::i18n::t("Start now"), bx, by + 71.0, bw, "Inter Semi-Bold 10", (0.36, 0.95, 0.78), a, pango::Alignment::Center);
     s.hits.push(("eyes:now".into(), (bx, by + 64.0, bw, 30.0)));
     if every > 0 {
         if let Some(m) = mins_left(s.care.next_eyes) {
-            text(cr, &format!("Next in {m} min"), ex, cy + ch - 22.0, w2, "Inter 8.5", GRAY, a, pango::Alignment::Center);
+            text(cr, &crate::i18n::f("Next in {m} min", &[("m", &m.to_string())]), ex, cy + ch - 22.0, w2, "Inter 8.5", GRAY, a, pango::Alignment::Center);
         }
     }
 }

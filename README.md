@@ -50,6 +50,7 @@ What it does:
 - While it rests it reads, draws, drinks coffee, waters a plant, juggles a ball and more (22 poses, picked by the hour).
 - Start a Focus session and it walks off the screen. When the session ends it brings back something for its shelf (24 things to find).
 - Calls you by your name ("Good morning, Mia!") and says notifications in a speech bubble.
+- Speaks Chinese when your system language is Chinese, or when you pick 中文 in Settings › Language.
 - Drag it anywhere; let go and it falls, or lands on the window under it.
 - Follows the pointer with its eyes, dances to music, falls asleep at night, and reminds you to drink water, rest your eyes and stand up. On your birthday it wears a party hat.
 - Uses about 1% of one CPU core on an Android tablet. It listens for window changes from the X server instead of polling.
@@ -79,6 +80,12 @@ It picks one by the hour (coffee in the morning, stars at night) and never does 
 On its walks it now and then spots something on the floor and picks it up (about once every half hour to an hour; a new friend gets the first find within 15 minutes). The rare things (a fallen star, a toy UFO, a golden egg) only come back from a finished focus session. Everything it brought back, and your time together, in **Dashboard › Health › Its shelf**:
 
 ![The Health tab with Shell Bot's shelf: 14 of 24 finds, such as a bolt, a paperclip, a cookie, a rubber duck and a star, and counts of time together, focus sessions, pets, glasses of water and breaks](screenshots/shell-bot-shelf.png)
+
+### In Chinese
+
+Its speech, reminders, menu, shelf and settings window are also in Simplified Chinese:
+
+![Shell Bot in Chinese: the water reminder in the island, "早上好，Mia！" (good morning, Mia) in a bubble, its right-click menu and its shelf](screenshots/shell-bot-chinese.png)
 
 Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy` (also `pet`, `sit`, `read`, `coffee`, `ball`, `climb`, `trip`, `back`, `birthday`, `stand`). Draw Shell Bot into a picture with `dynamic-island --portrait shell-bot.png 8 wave`.
 

@@ -74,7 +74,13 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 ![Shell Bot 的收藏架：已找到 24 件中的 14 件，以及一起的时间、专注次数、摸头次数、喝水杯数和休息次数](screenshots/shell-bot-shelf.png)
 
-可以在 **Dynamic Island 设置 › Shell Bot › Try an expression** 里试试各种表情，或者运行 `dynamic-island --robot happy`（还有 `pet`、`sit`、`read`、`coffee`、`ball`、`climb`、`trip`、`back`、`birthday`、`stand`）。
+### 它会说中文
+
+系统语言是中文时（`LANG=zh_CN.UTF-8` 等），Shell Bot 就说中文：问候、提醒、右键菜单、收藏架和设置窗口都是中文。也可以在 **设置 › 语言** 里手动选择 English 或中文，不用重启。
+
+![中文的 Shell Bot：灵动岛里的喝水提醒"该喝水了"，气泡里的"早上好，Mia！"，中文右键菜单，以及中文收藏架](screenshots/shell-bot-chinese.png)
+
+可以在 **灵动岛设置 › Shell Bot › 试试表情** 里试试各种表情，或者运行 `dynamic-island --robot happy`（还有 `pet`、`sit`、`read`、`coffee`、`ball`、`climb`、`trip`、`back`、`birthday`、`stand`）。
 
 ## 灵动岛
 

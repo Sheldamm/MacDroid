@@ -818,7 +818,7 @@ fn step(st: S, win: gtk::Window) {
                     }
                 }
                 if let Some(l) = line.filter(|_| s.cfg.robot_talks) {
-                    say(&with_name(l, &s.cfg.user_name), 3.5);
+                    say(&with_name(crate::i18n::t(l), &s.cfg.user_name), 3.5);
                 }
             }
         }
@@ -945,7 +945,7 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
     if name == "birthday" {
         let wish = {
             let s = st.borrow();
-            if s.cfg.user_name.is_empty() { "Happy birthday!".to_string() } else { format!("Happy birthday, {}!", s.cfg.user_name) }
+            with_name(crate::i18n::t("Happy birthday!"), &s.cfg.user_name)
         };
         party(st, &wish);
         return true;
@@ -994,7 +994,7 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
                 _ => "Still up? It's late",
             };
             let s = st.borrow();
-            say(&with_name(line, &s.cfg.user_name), 3.5);
+            say(&with_name(crate::i18n::t(line), &s.cfg.user_name), 3.5);
             return true;
         }
         "water" => {
@@ -1009,7 +1009,7 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
             // the walking robot shows its umbrella for a while
             st.borrow_mut().robot.rain_until = Some(Instant::now() + Duration::from_secs(8));
             if st.borrow().cfg.robot_talks {
-                say("It's raining outside", 4.0);
+                say(crate::i18n::t("It's raining outside"), 4.0);
             }
             dock_repaint();
             let st2 = st.clone();
@@ -1034,9 +1034,10 @@ pub fn show_named(st: &S, win: &gtk::Window, name: &str) -> bool {
             _ => return false,
         }
         let secs = act.map_or(6.0, |a| a.secs().max(2.5));
-        s.robot.caption = Some((name.to_string(), Instant::now() + Duration::from_secs_f64(secs)));
+        let label = crate::settings::expression_label(name).map_or(name, crate::i18n::t);
+        s.robot.caption = Some((label.to_string(), Instant::now() + Duration::from_secs_f64(secs)));
         if s.cfg.robot_talks {
-            say(name, secs);
+            say(label, secs);
         }
     }
     set_target(st, win);
@@ -1226,7 +1227,8 @@ impl Idle {
             "yawn" => Idle::Yawn,
             "read" => Idle::Read,
             "ball" => Idle::Ball,
-            "water" => Idle::Water,
+            // "water" is the drink reminder; this is the pose with the plant
+            "plant" => Idle::Water,
             "draw" => Idle::Draw,
             "whistle" => Idle::Whistle,
             "sneeze" => Idle::Sneeze,
@@ -2009,10 +2011,12 @@ fn walk_step(st: S, gen: u64) {
         buddy::set_text("next_find", &format!("{:.0}", crate::unix_now() + gap));
         if st.borrow().cfg.robot_talks {
             let r = (now_secs() * 10.0) as usize % 3;
+            let (big, name) = (capital(name), crate::i18n::t(name));
+            let args = [("name", name), ("Name", big.as_str()), ("emoji", emoji)];
             let line = match r {
-                0 => format!("Ooh, look what I found: {name} {emoji}"),
-                1 => format!("Finders keepers! {name} {emoji}"),
-                _ => format!("{} {emoji} for my shelf!", capital(name)),
+                0 => crate::i18n::f("Ooh, look what I found: {name} {emoji}", &args),
+                1 => crate::i18n::f("Finders keepers! {name} {emoji}", &args),
+                _ => crate::i18n::f("{Name} {emoji} for my shelf!", &args),
             };
             say(&line, 4.5);
         }
@@ -2022,7 +2026,7 @@ fn walk_step(st: S, gen: u64) {
     }
     if let Some(line) = pose_line {
         if st.borrow().cfg.robot_talks {
-            say(line, 3.5);
+            say(crate::i18n::t(line), 3.5);
         }
     }
     if climbed {
@@ -3196,7 +3200,7 @@ fn pet_line(st: &S) {
     });
     let s = st.borrow();
     if let Some(l) = line.filter(|_| s.cfg.robot_talks) {
-        say(l, 3.0);
+        say(crate::i18n::t(l), 3.0);
     }
 }
 
@@ -3276,7 +3280,7 @@ pub fn trip_leave(st: &S) {
     if left {
         let s = st.borrow();
         if s.cfg.robot_talks {
-            say(&with_name("Good luck! I'll go exploring", &s.cfg.user_name), 3.5);
+            say(&with_name(crate::i18n::t("Good luck! I'll go exploring"), &s.cfg.user_name), 3.5);
         }
         drop(s);
         walk_kick(st);
@@ -3339,7 +3343,7 @@ fn trip_over(st: &S, found: Option<(&'static str, &'static str)>) {
         Some((emoji, name)) => {
             buddy::keep(emoji);
             if talks {
-                say(&format!("I'm back! I found {name} {emoji}"), 5.0);
+                say(&crate::i18n::f("I'm back! I found {name} {emoji}", &[("name", crate::i18n::t(name)), ("emoji", emoji)]), 5.0);
             }
             if let Some((_, win)) = APP.with(|a| a.borrow().clone()) {
                 play(st, &win, Act::Proud);
@@ -3347,7 +3351,7 @@ fn trip_over(st: &S, found: Option<(&'static str, &'static str)>) {
         }
         None => {
             if talks {
-                say("Back already? Next time, then", 3.5);
+                say(crate::i18n::t("Back already? Next time, then"), 3.5);
             }
         }
     }
@@ -3402,7 +3406,7 @@ fn climb_line(st: &S) {
         Some(lines[(d.rand() * lines.len() as f64) as usize % lines.len()])
     });
     if let Some(l) = line.filter(|_| st.borrow().cfg.robot_talks) {
-        say(l, 3.0);
+        say(crate::i18n::t(l), 3.0);
     }
 }
 
@@ -3461,7 +3465,7 @@ fn perch_check(st: &S) {
             kick(st, &win);
         }
         if st.borrow().cfg.robot_talks {
-            say("Whoa!", 1.6);
+            say(crate::i18n::t("Whoa!"), 1.6);
         }
         walk_kick(st);
     }
@@ -3507,23 +3511,23 @@ fn bot_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
     };
     let focus = gtk::MenuItem::with_label(&if focusing {
         let left = (st.borrow().clock.remaining() / 60.0).ceil() as u32;
-        format!("End focus ({left} min left)")
+        crate::i18n::f("End focus ({left} min left)", &[("left", &left.to_string())])
     } else {
-        format!("Focus for {minutes} minutes")
+        crate::i18n::f("Focus for {minutes} minutes", &[("minutes", &minutes.to_string())])
     });
     {
         let (st2, w2) = (st.clone(), win.clone());
         focus.connect_activate(move |_| crate::toggle_focus(&st2, &w2));
     }
     menu.append(&focus);
-    let shelf = gtk::MenuItem::with_label(&format!("{name}'s shelf"));
+    let shelf = gtk::MenuItem::with_label(&crate::i18n::f("{name}'s shelf", &[("name", &name)]));
     {
         let st2 = st.clone();
         shelf.connect_activate(move |_| shelf_window(&st2));
     }
     menu.append(&shelf);
     menu.append(&gtk::SeparatorMenuItem::new());
-    let settings = gtk::MenuItem::with_label("Settings");
+    let settings = gtk::MenuItem::with_label(crate::i18n::t("Settings"));
     settings.connect_activate(|_| {
         if let Ok(me) = std::env::current_exe() {
             let _ = std::process::Command::new(me).arg("--settings").spawn();
@@ -3531,11 +3535,11 @@ fn bot_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
     });
     menu.append(&settings);
     if crate::buddy_mode() {
-        let quit = gtk::MenuItem::with_label(&format!("Quit {name}"));
+        let quit = gtk::MenuItem::with_label(&crate::i18n::f("Quit {name}", &[("name", &name)]));
         quit.connect_activate(|_| gtk::main_quit());
         menu.append(&quit);
     } else {
-        let hide = gtk::MenuItem::with_label(&format!("Hide {name}"));
+        let hide = gtk::MenuItem::with_label(&crate::i18n::f("Hide {name}", &[("name", &name)]));
         hide.connect_activate(|_| set_conf("dock_robot", serde_json::Value::Bool(false)));
         menu.append(&hide);
     }
@@ -3545,7 +3549,7 @@ fn bot_menu(st: &S, win: &gtk::Window) -> gtk::Menu {
 /// Its shelf in a small window of its own: what it found, and your time together.
 fn shelf_window(st: &S) {
     let w = gtk::Window::new(gtk::WindowType::Toplevel);
-    w.set_title(&format!("{}'s shelf", st.borrow().cfg.bot_name));
+    w.set_title(&crate::i18n::f("{name}'s shelf", &[("name", &st.borrow().cfg.bot_name)]));
     w.set_resizable(false);
     let (cw, ch) = (236.0, 292.0);
     let area = gtk::DrawingArea::new();
@@ -3582,10 +3586,10 @@ pub fn first_tour(st: &S) {
     }
     let name = st.borrow().cfg.bot_name.clone();
     let lines = [
-        (3, format!("Hi! I'm {name}")),
-        (9, "Rub the pointer over my head to pet me".to_string()),
-        (16, "Right-click me: focus, my shelf, settings".to_string()),
-        (23, "I can climb onto your windows too".to_string()),
+        (3, crate::i18n::f("Hi! I'm {name}", &[("name", &name)])),
+        (9, crate::i18n::t("Rub the pointer over my head to pet me").to_string()),
+        (16, crate::i18n::t("Right-click me: focus, my shelf, settings").to_string()),
+        (23, crate::i18n::t("I can climb onto your windows too").to_string()),
     ];
     for (at, line) in lines {
         let st2 = st.clone();

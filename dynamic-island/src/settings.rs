@@ -9,7 +9,7 @@ use super::*;
 const COLORS: [&str; 8] = ["white", "blue", "mint", "green", "purple", "pink", "orange", "yellow"];
 
 /// What `--robot` can show: (name, label).
-const EXPRESSIONS: [(&str, &str); 30] = [
+const EXPRESSIONS: &[(&str, &str)] = &[
     ("hello", "Say hello"),
     ("birthday", "Birthday party"),
     ("climb", "Climb onto a window"),
@@ -40,7 +40,22 @@ const EXPRESSIONS: [(&str, &str); 30] = [
     ("water", "Water reminder"),
     ("eyebreak", "Eye break"),
     ("rain", "Umbrella"),
+    ("read", "Read a book"),
+    ("draw", "Draw"),
+    ("coffee", "Morning coffee"),
+    ("ball", "Keepy-uppy"),
+    ("plant", "Water its plant"),
+    ("whistle", "Whistle"),
+    ("sneeze", "Sneeze"),
+    ("stars", "Stargaze"),
+    ("ponder", "Get an idea"),
+    ("pick", "Find something"),
 ];
+
+/// The English label of an expression `--robot` can show ("happy" -> "Happy").
+pub(crate) fn expression_label(name: &str) -> Option<&'static str> {
+    EXPRESSIONS.iter().find(|(n, _)| *n == name).map(|(_, l)| *l)
+}
 
 fn conf() -> serde_json::Value {
     std::fs::read_to_string(conf_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).filter(|v: &serde_json::Value| v.is_object()).unwrap_or_else(|| serde_json::json!({}))
@@ -143,7 +158,7 @@ struct Page {
 impl Page {
     fn section(&self, title: &str) {
         let l = gtk::Label::new(None);
-        l.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
+        l.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(crate::i18n::t(title))));
         l.set_xalign(0.0);
         l.set_margin_top(12);
         self.boxx.pack_start(&l, false, false, 0);
@@ -154,10 +169,10 @@ impl Page {
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         r.set_border_width(12);
         let t = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        let a = gtk::Label::new(Some(title));
+        let a = gtk::Label::new(Some(crate::i18n::t(title)));
         a.set_xalign(0.0);
         let b = gtk::Label::new(None);
-        b.set_markup(&format!("<small>{}</small>", glib::markup_escape_text(sub)));
+        b.set_markup(&format!("<small>{}</small>", glib::markup_escape_text(crate::i18n::t(sub))));
         b.set_xalign(0.0);
         b.set_line_wrap(true);
         b.style_context().add_class("dim-label");
@@ -185,7 +200,7 @@ impl Page {
     fn entry(&self, title: &str, sub: &str, now: &str, hint: &str, f: impl Fn(String) + 'static) {
         let e = gtk::Entry::new();
         e.set_text(now);
-        e.set_placeholder_text(Some(hint));
+        e.set_placeholder_text(Some(crate::i18n::t(hint)));
         e.set_width_chars(14);
         e.set_max_length(24);
         let f = Rc::new(f);
@@ -208,7 +223,7 @@ impl Page {
     fn choice(&self, title: &str, sub: &str, options: Vec<(serde_json::Value, String)>, now: &serde_json::Value, f: impl Fn(serde_json::Value) + 'static) {
         let combo = gtk::ComboBoxText::new();
         for (i, (_, label)) in options.iter().enumerate() {
-            combo.append(Some(&i.to_string()), label);
+            combo.append(Some(&i.to_string()), crate::i18n::t(label));
         }
         combo.set_active(Some(options.iter().position(|(v, _)| v == now).unwrap_or(0) as u32));
         combo.connect_changed(move |c| {
@@ -225,7 +240,7 @@ fn opts_str(list: &[(&str, &str)]) -> Vec<(serde_json::Value, String)> {
 }
 
 fn minutes(list: &[u64], off: bool) -> Vec<(serde_json::Value, String)> {
-    let mut v: Vec<_> = list.iter().map(|m| (serde_json::json!(m), format!("{m} minutes"))).collect();
+    let mut v: Vec<_> = list.iter().map(|m| (serde_json::json!(m), crate::i18n::f("{m} minutes", &[("m", &m.to_string())]))).collect();
     if off {
         v.push((serde_json::json!(0), "Off".into()));
     }
@@ -238,6 +253,7 @@ pub fn run() {
         std::process::exit(1);
     }
     let c = conf();
+    crate::i18n::set(c.get("language").and_then(|x| x.as_str()).unwrap_or("auto"));
     let b = |k: &str, d: bool| c.get(k).and_then(|x| x.as_bool()).unwrap_or(d);
     let s = |k: &str, d: &str| serde_json::json!(c.get(k).and_then(|x| x.as_str()).unwrap_or(d));
     let n = |k: &str, d: u64| serde_json::json!(c.get(k).and_then(|x| x.as_u64()).unwrap_or(d));
@@ -248,12 +264,12 @@ pub fn run() {
     let solo = crate::buddy_mode();
     let title = if solo { "Shell Bot" } else { "Dynamic Island" };
     let win = gtk::Window::new(gtk::WindowType::Toplevel);
-    win.set_title(title);
+    win.set_title(crate::i18n::t(title));
     win.set_default_size(500, 700);
     win.set_position(gtk::WindowPosition::Center);
     let _ = win.set_icon_from_file(format!("{}/.local/share/icons/macbar/dynamic-island.svg", home()));
     let hb = gtk::HeaderBar::new();
-    hb.set_title(Some(title));
+    hb.set_title(Some(crate::i18n::t(title)));
     hb.set_show_close_button(true);
     win.set_titlebar(Some(&hb));
     let boxx = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -278,6 +294,13 @@ pub fn run() {
         },
     );
     p.switch("Open at login", "Start automatically when the desktop starts", autostart_on(), set_autostart);
+    p.choice(
+        "Language",
+        "What Shell Bot says, its menu and this window (reopen this window to see it)",
+        opts_str(&[("auto", "Automatic (system language)"), ("en", "English"), ("zh", "中文")]),
+        &s("language", "auto"),
+        |v| set("language", v),
+    );
 
     if !solo {
     p.section("Appearance");
@@ -324,10 +347,10 @@ pub fn run() {
         // try an expression on the running island
         let combo = gtk::ComboBoxText::new();
         for (name, label) in EXPRESSIONS {
-            combo.append(Some(name), label);
+            combo.append(Some(name), crate::i18n::t(label));
         }
         combo.set_active(Some(0));
-        let show = gtk::Button::with_label("Show");
+        let show = gtk::Button::with_label(crate::i18n::t("Show"));
         let c2 = combo.clone();
         show.connect_clicked(move |_| {
             if let Some(name) = c2.active_id() {
@@ -370,7 +393,7 @@ pub fn run() {
     }
     }
 
-    let btn = gtk::Button::with_label(if solo { "Restart Shell Bot" } else { "Restart Island" });
+    let btn = gtk::Button::with_label(crate::i18n::t(if solo { "Restart Shell Bot" } else { "Restart Island" }));
     btn.set_halign(gtk::Align::End);
     btn.set_margin_top(14);
     btn.connect_clicked(move |_| {

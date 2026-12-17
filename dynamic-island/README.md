@@ -69,11 +69,16 @@ These are kept in `~/.local/share/macbar/shellbot.json`.
 
 While it rests it picks one of 22 poses, weighted by the hour (coffee in the
 morning, stargazing at night) and never the same one twice in a row: sit, phone,
-polish, stretch, yawn, read, draw, coffee, ball, water, whistle, sneeze, stars,
+polish, stretch, yawn, read, draw, coffee, ball, plant, whistle, sneeze, stars,
 ponder and more. Try one with `dynamic-island --robot read` (or `draw`, `coffee`,
-`ball`, `water`, `whistle`, `sneeze`, `stars`, `ponder`, `pick`).
+`ball`, `plant`, `whistle`, `sneeze`, `stars`, `ponder`, `pick`).
 
 Give it a name and tell it yours (Settings › Shell Bot): "Good morning, Mia!".
+
+It speaks Simplified Chinese when the system language is Chinese (LANGUAGE,
+LC_ALL, LC_MESSAGES or LANG starting with `zh`), or when `language` is `zh`:
+what it says, the reminders, its menu, its shelf and the settings window. The
+text lives in `src/i18n.rs`; anything without a translation stays in English.
 
 Health: Shell Bot gets thirsty and reminds you to drink (click the reminder to
 log a glass, with a daily goal), shows a 20-second eye workout every 20 to
@@ -89,7 +94,7 @@ pet, sit, phone, polish, climb, trip, back, birthday, stand).
 `dynamic-island --portrait FILE [SCALE] [KIND]` draws Shell Bot into a PNG
 (KIND: plain, wave, sleep, pet, sit, phone, polish, stretch, yawn, rain, dance,
 fly, party, carry:EMOJI, or one of the resting poses: read, draw, coffee, ball,
-water, whistle, sneeze, stars, ponder, pick). Add `@SECONDS` to draw a pose at a
+plant, whistle, sneeze, stars, ponder, pick). Add `@SECONDS` to draw a pose at a
 moment in its animation, for example `read@3.6`.
 
 It costs little: it looks at the pointer once a second (five times a second while
@@ -162,6 +167,7 @@ reloads while it runs:
   "birthday": "",
   "reminder_sound": true,
   "focus_minutes": 25,
+  "language": "auto",
   "events": { "media": true, "copy": true, "screenshot": true, "wifi": true, "display": true, "volume": true, "notifications": true, "timer": true }
 }
 ```
@@ -170,6 +176,7 @@ reloads while it runs:
 the island), always or never. `eye_color`: white, blue, mint, green, purple,
 pink, orange or yellow. `accessory`: none, glasses, hat or headphones.
 `eye_break` and `stand_every`: minutes, 0 for off. `birthday`: MM-DD.
+`language`: auto (the system language), en or zh.
 
 Wi-Fi and display banners read small state files written by the companion menu bar
 scripts (`$XDG_RUNTIME_DIR/wifi-state-$USER`, `~/.config/macbar/display.conf`).

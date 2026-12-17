@@ -163,9 +163,9 @@ pub fn found() -> Vec<(&'static str, &'static str, u64)> {
 pub fn together() -> String {
     let m = get("seconds") / 60;
     if m >= 60 {
-        format!("{} h {} min", m / 60, m % 60)
+        crate::i18n::f("{h} h {m} min", &[("h", &(m / 60).to_string()), ("m", &(m % 60).to_string())])
     } else {
-        format!("{m} min")
+        crate::i18n::f("{m} min", &[("m", &m.to_string())])
     }
 }
 

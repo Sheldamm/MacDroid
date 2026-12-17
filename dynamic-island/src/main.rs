@@ -18,6 +18,7 @@ mod calc;
 mod care;
 mod cover;
 mod dashboard;
+mod i18n;
 mod notify;
 mod robot;
 mod settings;
@@ -178,6 +179,7 @@ impl Cfg {
             adventures: true,
             climbs: true,
         };
+        let mut language = "auto".to_string();
         if let Ok(v) = std::fs::read_to_string(conf_path())
             .map_err(|_| ())
             .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).map_err(|_| ()))
@@ -217,6 +219,7 @@ impl Cfg {
             c.birthday = valid_birthday(&st("birthday", ""));
             c.adventures = b("adventures", true);
             c.climbs = b("climbs", true);
+            language = st("language", "auto");
             if let Some(ev) = v.get("events").and_then(|e| e.as_object()) {
                 for (k, x) in ev {
                     if let Some(on) = x.as_bool() {
@@ -225,6 +228,7 @@ impl Cfg {
                 }
             }
         }
+        i18n::set(&language);
         c
     }
     fn on(&self, ev: &str) -> bool {
@@ -786,10 +790,11 @@ fn show_event_now(st: &S, win: &gtk::Window, ev: Event, secs: f64) {
     if ev.kind != Mode::Volume && st.borrow().cfg.robot_talks {
         let line = match ev.kind {
             Mode::Notify if !ev.sub.is_empty() => {
-                let sep = if ev.title.ends_with(['!', '?', '.', ':']) { " " } else { ": " };
-                format!("{}{}{}", ev.title, sep, ev.sub)
+                let title = i18n::t(&ev.title);
+                let sep = if title.ends_with(['!', '?', '.', ':', '！', '？', '。', '：']) { " " } else if i18n::zh() { "：" } else { ": " };
+                format!("{}{}{}", title, sep, ev.sub)
             }
-            _ => ev.title.clone(),
+            _ => i18n::t(&ev.title).to_string(),
         };
         robot::say(&line, secs);
     }
@@ -1029,7 +1034,7 @@ fn timer_done(st: &S, win: &gtk::Window) {
             let _ = c.wait();
         });
     }
-    let mut e = Event::banner("alarm-symbolic", "Timer", "Time's up");
+    let mut e = Event::banner("alarm-symbolic", "Timer", i18n::t("Time's up"));
     e.ok = true;
     show_event(st, win, e, 8.0);
 }
@@ -1046,9 +1051,9 @@ fn focus_done(st: &S, win: &gtk::Window, held: u32) {
         });
     }
     let sub = match held {
-        0 => "Well done!".to_string(),
-        1 => "1 notification is waiting".to_string(),
-        n => format!("{n} notifications are waiting"),
+        0 => i18n::t("Well done!").to_string(),
+        1 => i18n::t("1 notification is waiting").to_string(),
+        n => i18n::f("{n} notifications are waiting", &[("n", &n.to_string())]),
     };
     let mut e = Event::banner("", "Focus done", &sub);
     e.robot = Some(robot::Act::Proud);
@@ -1170,7 +1175,7 @@ fn system_watchers(st: &S, win: &gtk::Window) {
         if !p.to_string_lossy().to_lowercase().ends_with(".png") {
             return;
         }
-        let mut e = Event::banner("camera-photo-symbolic", "Screenshot", "Saved to Gallery");
+        let mut e = Event::banner("camera-photo-symbolic", "Screenshot", i18n::t("Saved to Gallery"));
         e.kind = Mode::Shot;
         e.thumb = Pixbuf::from_file_at_scale(&p, 44, 28, true).ok();
         e.path = p.to_string_lossy().to_string();
@@ -1198,7 +1203,7 @@ fn system_watchers(st: &S, win: &gtk::Window) {
                 let mut e = Event::banner(
                     if on { "network-wireless-symbolic" } else { "network-wireless-offline-symbolic" },
                     "Wi-Fi",
-                    if on { "Connected" } else { "No internet" },
+                    i18n::t(if on { "Connected" } else { "No internet" }),
                 );
                 e.ok = on;
                 show_event(&st3, &w3, e, 2.4);
@@ -1223,7 +1228,7 @@ fn system_watchers(st: &S, win: &gtk::Window) {
             for (key, label, icon) in [("appearance", "Dark Mode", "weather-clear-night-symbolic"), ("nightshift", "Night Shift", "night-light-symbolic")] {
                 if let Some(v) = d.get(key) {
                     if old.get(key) != Some(v) {
-                        let sub = match v.as_str() { "dark" | "1" => "On", "light" | "0" => "Off", "auto" => "Auto", x => x };
+                        let sub = i18n::t(match v.as_str() { "dark" | "1" => "On", "light" | "0" => "Off", "auto" => "Auto", x => x });
                         show_event(&st3, &w3, Event::banner(icon, label, sub), 1.8);
                     }
                 }
@@ -1311,7 +1316,7 @@ fn files_copied(st: &S, win: &gtk::Window, files: Vec<String>, quiet: bool) {
 /// A banner for files; a single picture shows as a thumbnail. Drag it out.
 fn file_banner(st: &S, win: &gtk::Window, files: &[String], title: &str, secs: f64) {
     let Some(first) = files.first() else { return };
-    let sub = if files.len() == 1 { shelf::name(first) } else { format!("{} files", files.len()) };
+    let sub = if files.len() == 1 { shelf::name(first) } else { i18n::f("{n} files", &[("n", &files.len().to_string())]) };
     let mut e = Event::banner("edit-copy-symbolic", title, &sub);
     e.paths = files.to_vec();
     e.path = first.clone();
@@ -1513,9 +1518,23 @@ fn rounded(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     cr.close_path();
 }
 
+/// A font from a "Inter Semi-Bold 10" string. Chinese text takes Noto Sans CJK,
+/// instead of whichever CJK font fontconfig finds first (it can be a
+/// monospace one); in Chinese, plain Sans uses it for everything.
+fn font_desc(font: &str) -> pango::FontDescription {
+    let mut fd = pango::FontDescription::from_string(font);
+    match fd.family().as_deref() {
+        Some("Inter") => fd.set_family("Inter,Noto Sans CJK SC"),
+        Some("Sans") if i18n::zh() => fd.set_family("Noto Sans CJK SC,Sans"),
+        _ => {}
+    }
+    fd
+}
+
 fn make_layout(cr: &cairo::Context, s: &str, font: &str) -> pango::Layout {
     let lay = pangocairo::functions::create_layout(cr);
-    let fd = FONTS.with(|c| c.borrow_mut().entry(font.to_string()).or_insert_with(|| pango::FontDescription::from_string(font)).clone());
+    let key = if i18n::zh() { format!("{font}|zh") } else { font.to_string() };
+    let fd = FONTS.with(|c| c.borrow_mut().entry(key).or_insert_with(|| font_desc(font)).clone());
     lay.set_font_description(Some(&fd));
     lay.set_text(s);
     lay
@@ -1872,8 +1891,9 @@ fn draw_banner(s: &State, cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, a
         }
         _ => draw_icon(cr, &e.icon, x + 16.0, y + (h - 18.0) / 2.0, a, 18),
     }
-    let tw = make_layout(cr, &e.title, "Inter Semi-Bold 10").pixel_size().0 as f64;
-    text(cr, &e.title, tx, ly, tw + 2.0, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Left);
+    let title = i18n::t(&e.title);
+    let tw = make_layout(cr, title, "Inter Semi-Bold 10").pixel_size().0 as f64;
+    text(cr, title, tx, ly, tw + 2.0, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Left);
     let col = if e.ok { GREEN } else { GRAY };
     text(cr, &e.sub, tx + tw + 8.0, ly, w - (tx - x) - tw - 24.0, "Inter 10", col, a, pango::Alignment::Left);
 }
@@ -1937,7 +1957,7 @@ fn draw_notify(s: &State, cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, a
     }
     let tx = x + 58.0;
     let app_w = if e.sub2.is_empty() { 0.0 } else { (make_layout(cr, &e.sub2, "Inter 8.5").pixel_size().0 as f64 + 4.0).min(90.0) };
-    text(cr, &e.title, tx, y + 10.0, w - (tx - x) - 18.0 - app_w, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Left);
+    text(cr, i18n::t(&e.title), tx, y + 10.0, w - (tx - x) - 18.0 - app_w, "Inter Semi-Bold 10", WHITE, a, pango::Alignment::Left);
     if app_w > 0.0 {
         text(cr, &e.sub2, x + w - 16.0 - app_w, y + 11.0, app_w, "Inter 8.5", GRAY, a, pango::Alignment::Right);
     }
@@ -2427,13 +2447,15 @@ pub(crate) fn valid_birthday(s: &str) -> String {
 /// "Good morning" + ", Mia" + "!" — the name only if one is set.
 pub(crate) fn with_name(line: &str, name: &str) -> String {
     let (body, end) = match line.chars().last() {
-        Some(c @ ('!' | '?' | '.')) => (&line[..line.len() - 1], c.to_string()),
+        Some(c @ ('!' | '?' | '.' | '！' | '？' | '。')) => (&line[..line.len() - c.len_utf8()], c.to_string()),
         _ => (line, String::new()),
     };
+    // a Chinese line takes the full-width comma
+    let comma = if line.chars().any(|c| c > '\u{2e80}') { "，" } else { ", " };
     if name.is_empty() {
         line.to_string()
     } else {
-        format!("{body}, {name}{end}")
+        format!("{body}{comma}{name}{end}")
     }
 }
 
@@ -2446,6 +2468,8 @@ mod name_tests {
         assert_eq!(with_name("Good morning!", "Mia"), "Good morning, Mia!");
         assert_eq!(with_name("Good morning!", ""), "Good morning!");
         assert_eq!(with_name("Still up? It's late", "Mia"), "Still up? It's late, Mia");
+        assert_eq!(with_name("早上好！", "Mia"), "早上好，Mia！");
+        assert_eq!(with_name("还没睡？已经很晚了", "Mia"), "还没睡？已经很晚了，Mia");
         assert_eq!(valid_birthday("3-7"), "03-07");
         assert_eq!(valid_birthday("12/31"), "12-31");
         assert_eq!(valid_birthday("13-01"), "");
