@@ -6,7 +6,7 @@
 
 **Your Android device, with a Mac-style desktop, and Shell Bot, a little robot that lives on it.**
 
-A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. You get a menu bar, a dock, Spotlight, an app grid and a Dynamic Island. It is made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android), and it works on a normal Debian XFCE install too.
+A macOS-style desktop for Debian 13 XFCE, set up with one command: a menu bar, a dock, Spotlight, an app grid and a Dynamic Island. It is made for [Tiny Computer](https://github.com/Cateners/tiny_container) (Debian in PRoot on Android), and it works on a normal Debian XFCE install too.
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Debian 13 XFCE](https://img.shields.io/badge/Debian%2013-XFCE-A81D33?logo=debian&logoColor=white)
@@ -16,21 +16,17 @@ A complete macOS-inspired desktop for Debian 13 XFCE, set up with one command. Y
 
 <sub>A message arrives: the Dynamic Island shows it, and Shell Bot hops and reads it out in a bubble. Drag Shell Bot anywhere and it falls back down.</sub>
 
-## Why MacDroid
+## In short
 
-Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac works:
+- `./install.sh` installs the packages, the theme and the extras, and sets up the panel, dock and shortcuts. It backs up every file it replaces; `./uninstall.sh` puts them back.
+- Mac shortcuts: Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in Thunar, Force Quit.
+- [Shell Bot](#meet-shell-bot), a small robot that walks along the bottom of the screen and climbs onto windows. It also runs on its own on any X11 desktop.
+- A [Dynamic Island](#the-dynamic-island) written in Rust: media, notifications, timers and a clipboard shelf under the menu bar.
+- Fixes for what breaks under PRoot on Android: black corners in rofi, browsers that crash on start, no backlight.
+- Its [own theme](#its-own-look), light and dark. `--theme=whitesur` uses WhiteSur instead.
+- The app grid opens in about half a second on a phone. MIT license.
 
-- **One command, fully set up.** `./install.sh` installs the packages, fetches the theme and builds the extras. Then it sets up the panel, dock and shortcuts.
-- **Safe to try.** Every file it replaces is backed up first, and `./uninstall.sh` puts them back.
-- **The shortcuts you already know.** Spotlight on Alt+Space, screenshots on Ctrl+Shift+3/4/5, Quick Look in the file manager, and Force Quit.
-- **Shell Bot, a desktop buddy.** A little robot that walks along your screen, climbs onto your windows, likes to be petted and brings back souvenirs while you focus. It also runs on its own on any Linux X11 desktop. [Meet it ↓](#meet-shell-bot)
-- **A Dynamic Island on Linux.** A native Rust app puts media controls, notifications, timers and a clipboard shelf in a capsule under the menu bar.
-- **Quick on a phone.** The app grid is cached and opens in about half a second, and the desktop stays on lightweight XFCE.
-- **Built for PRoot.** It fixes what usually breaks on Android: black corners in rofi, browsers that refuse to start, and a backlight that PRoot cannot reach.
-- **Its own look.** MacDroid draws its own theme: squircle window buttons shaped like Shell Bot's eyes, a teal accent, a frosted dock and two wallpapers, in light and dark. Prefer WhiteSur? Use `--theme=whitesur`.
-- **Open source** under the MIT license.
-
-**[Install it in three commands →](#install)**
+[Install (three commands)](#install)
 
 ## Meet Shell Bot
 
@@ -38,7 +34,7 @@ Most "macOS themes" stop at colors and icons. MacDroid also brings the way a Mac
 
 Shell Bot is the little robot of MacDroid. It lives in the Dynamic Island and walks along the bottom of your screen.
 
-**Just want Shell Bot?** It also runs on its own, on any Linux desktop (XFCE, GNOME, KDE Plasma, Cinnamon, MATE). On Wayland it runs through XWayland and climbs only onto X11 windows. One command, no sudo, everything in your home folder:
+Shell Bot also runs on its own on any Linux desktop (XFCE, GNOME, KDE Plasma, Cinnamon, MATE). On Wayland it runs through XWayland and climbs only onto X11 windows. This command installs it into your home folder, without sudo:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
@@ -46,17 +42,17 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](get-shell-bot.sh) first if you like; `sh get-shell-bot.sh --uninstall` removes it. Its own page: **[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**.
 
-- **Walks and hops.** It strolls along the floor and jumps up onto the dock and back down.
-- **Climbs onto your windows.** Now and then it flies up onto a window's title bar, walks along it and sometimes falls asleep there. Move the window and it rides along; close it and it falls off.
-- **Likes to be petted.** Rub the pointer back and forth over its head: hearts float up and it smiles.
-- **Never stands still the same way.** It sits down, checks its little screen, wipes its face, stretches and yawns.
-- **Goes exploring while you focus.** Start a Focus session and it walks off the screen. When the session ends it comes back with something it found: a shiny bolt, a seashell, a rubber duck… 24 things to collect on its shelf.
-- **Knows your name.** Call it what you like, and it calls you by yours: "Good morning, Mia!"
-- **Talks.** Notifications and reminders come out of it in a speech bubble.
-- **Picks up and drops.** Drag it anywhere. Let go and it falls down; drop it over a window and it lands on top.
-- **Reacts.** It looks at your pointer, waves when you come close, dances to music, sweats when the CPU is hot and falls asleep at night.
-- **Looks after you.** Water, eye-break and stand-up reminders, and a 25-minute Focus mode. On your birthday it wears a party hat.
-- **Light.** About 1% of one CPU core on a phone, written in Rust. It hears window changes from the X server; it does not poll.
+What it does:
+
+- Walks along the floor and hops up onto the dock and back down.
+- Flies up onto a window's title bar now and then and walks along it. Move the window and it rides along; close it and it falls off.
+- Rub the pointer over its head to pet it: hearts float up.
+- While it rests it reads, draws, drinks coffee, waters a plant, juggles a ball and more (22 poses, picked by the hour).
+- Start a Focus session and it walks off the screen. When the session ends it brings back something for its shelf (24 things to find).
+- Calls you by your name ("Good morning, Mia!") and says notifications in a speech bubble.
+- Drag it anywhere; let go and it falls, or lands on the window under it.
+- Follows the pointer with its eyes, dances to music, falls asleep at night, and reminds you to drink water, rest your eyes and stand up. On your birthday it wears a party hat.
+- Uses about 1% of one CPU core on a phone. It listens for window changes from the X server instead of polling.
 
 <br clear="right">
 
@@ -80,7 +76,7 @@ Right-click it for Focus, its shelf, Settings and Quit. Read [get-shell-bot.sh](
 
 ![The Health tab with Shell Bot's shelf: 14 of 24 finds, such as a bolt, a paperclip, a cookie, a rubber duck and a star, and counts of time together, focus sessions, pets, glasses of water and breaks](screenshots/shell-bot-shelf.png)
 
-Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy` (also `pet`, `sit`, `climb`, `trip`, `back`, `birthday`, `stand`). Draw Shell Bot into a picture with `dynamic-island --portrait shell-bot.png 8 wave`.
+Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an expression**, or with `dynamic-island --robot happy` (also `pet`, `sit`, `read`, `coffee`, `ball`, `climb`, `trip`, `back`, `birthday`, `stand`). Draw Shell Bot into a picture with `dynamic-island --portrait shell-bot.png 8 wave`.
 
 ## The Dynamic Island
 
@@ -92,12 +88,11 @@ Try any face or scene from **Dynamic Island Settings › Shell Bot › Try an ex
 
 <img src="screenshots/island-settings.png" alt="Dynamic Island Settings window with the Shell Bot section: its name, what it calls you, and its switches" width="420" align="right">
 
-- **Notifications, media, timers and banners** for copy, screenshot and Wi-Fi.
-- **A notch.** Over a maximized or tiled window it moves up into the menu bar, so it never covers your tabs.
-- **Steps aside for full screen** videos and apps.
-- **Dashboard** (Ctrl+Alt+I): clock and weather, calendar, music, quick toggles, system monitor, clipboard Shelf, calculator, notes, alerts, health and wallpapers.
-- **Settings window** for everything, including Shell Bot.
-- Follows screen size changes, for example when you rotate the tablet.
+- Notifications, media, timers, and banners for copy, screenshot and Wi-Fi.
+- Over a maximized or tiled window it moves up into the menu bar as a notch, so it does not cover your tabs. It hides for full-screen videos and apps.
+- Dashboard (Ctrl+Alt+I): clock and weather, calendar, music, quick toggles, system monitor, clipboard shelf, calculator, notes, alerts, health and wallpapers.
+- A settings window, Shell Bot included.
+- It follows screen size changes, for example when you rotate the tablet.
 
 <br clear="right">
 
@@ -109,12 +104,12 @@ MacDroid has its own theme, drawn by a small Rust program in [theme/](theme/) (`
 |---|---|
 | ![MacDroid Light: Finder and a text editor with teal selection and squircle window buttons on the Night wallpaper](screenshots/desktop.png) | ![MacDroid Dark: the same windows in the dark theme](screenshots/desktop-dark.png) |
 
-- **Window buttons** are rounded squares, like Shell Bot's eyes: coral to close, amber to hide, teal to zoom. They turn grey on windows in the background, and show ×, − and □ when you point at them.
-- **Teal accent** for selections, switches, checkboxes, sliders and tabs, in GTK 3 apps and in the window frame.
-- **Light and Dark**, switched by Dark Mode in the island dashboard (or automatically at night).
-- **A frosted dock** that lets the wallpaper show through.
-- **Sharp on HiDPI.** Every window frame also comes at 2× (`MacDroid-Light-xhdpi`).
-- **Two wallpapers**, Night and Dawn:
+- Window buttons are rounded squares, like Shell Bot's eyes: coral to close, amber to hide, teal to zoom. They turn grey on background windows and show ×, − and □ under the pointer.
+- A teal accent for selections, switches, checkboxes, sliders and tabs, in GTK 3 apps and the window frame.
+- Light and dark, switched with Dark Mode in the island dashboard or automatically at night.
+- A see-through dock.
+- Window frames also come at 2× for HiDPI screens (`MacDroid-Light-xhdpi`).
+- Two wallpapers, Night and Dawn:
 
 ![The two MacDroid wallpapers: Night, teal and violet waves on deep blue, and Dawn, pastel waves](screenshots/wallpapers.jpg)
 
@@ -137,14 +132,7 @@ Icons and cursors come from WhiteSur. `./install.sh --theme=whitesur` uses the W
 - **Dock** (Plank) with MacDroid's frosted style and zoom. Finder and System Settings are Thunar and the XFCE Settings Manager under those names. As on a Mac, the menu bar shows Finder when the desktop is active.
 - **Apps**: a full-screen app grid with categories (Productivity, Internet, ...), built on rofi and cached so it opens in about half a second.
 - **Spotlight**: search apps, clipboard history and emoji.
-- **Dynamic Island** (Rust, GTK 3): a capsule below the menu bar. It shows:
-  - media controls;
-  - banners for copy, screenshot and Wi-Fi;
-  - notifications (it replaces xfce4-notifyd);
-  - a timer and stopwatch;
-  - [Shell Bot](#meet-shell-bot), a little robot with glowing eyes that blinks, follows the pointer, nods to music and reacts to what happens.
-
-  Shell Bot also walks along the bottom of the screen, hops over the dock and says notifications in a speech bubble. Over a maximized or tiled window the island moves up into the menu bar as a notch. See [The Dynamic Island](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
+- **Dynamic Island** (Rust, GTK 3), which replaces xfce4-notifyd: see [above](#the-dynamic-island) and [dynamic-island/README.md](dynamic-island/README.md).
 - **Quick Look** in Thunar (Ctrl+Y).
 - **Screenshots** in the same style as macOS shortcuts.
 - **Window buttons** on the left, in MacDroid's squircle style.
@@ -222,9 +210,9 @@ These stay installed, and you can remove them by hand:
 - the packages installed with apt;
 - the patched rofi. To go back to Debian's version: `sudo apt-mark unhold rofi && sudo apt install --reinstall rofi=<debian version>`.
 
-## Like it?
+## Feedback
 
-If MacDroid makes your device feel like a Mac, give the repository a star. Issues and pull requests are welcome.
+Bug reports, questions and pull requests are welcome in [Issues](https://github.com/Sheldamm/MacDroid/issues) and [Discussions](https://github.com/Sheldamm/MacDroid/discussions).
 
 ## Credits
 

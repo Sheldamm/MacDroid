@@ -6,25 +6,21 @@
 
 **把你的安卓设备变成 Mac 风格的桌面，还有一个住在桌面上的小机器人 Shell Bot。**
 
-一条命令即可为 Debian 13 XFCE 装好一套完整的 macOS 风格桌面：菜单栏、Dock、Spotlight、应用网格和灵动岛（Dynamic Island）。它专为 [小小电脑 Tiny Computer](https://github.com/Cateners/tiny_container)（安卓上 PRoot 运行的 Debian）制作，在普通的 Debian XFCE 上也能用。
+一条命令为 Debian 13 XFCE 装好 macOS 风格的桌面：菜单栏、Dock、Spotlight、应用网格和灵动岛（Dynamic Island）。它专为 [小小电脑 Tiny Computer](https://github.com/Cateners/tiny_container)（安卓上 PRoot 运行的 Debian）制作，在普通的 Debian XFCE 上也能用。
 
 ![MacDroid 运行在 Debian 13 XFCE：灵动岛收到一条消息，Shell Bot 跳起来用气泡读出消息，被拖起后又落回 Dock 上](screenshots/shell-bot-demo.gif)
 
-## 为什么选 MacDroid
+## 简介
 
-大多数 "macOS 主题" 只换了颜色和图标。MacDroid 还带来了 Mac 的使用方式：
+- `./install.sh` 安装软件包、主题和附加组件，并设置面板、Dock 和快捷键。被替换的文件都会先备份，`./uninstall.sh` 可以还原。
+- Mac 快捷键：Alt+Space 打开 Spotlight，Ctrl+Shift+3/4/5 截图，Thunar 里有快速预览（Quick Look），还有强制退出。
+- [Shell Bot](#认识-shell-bot)：在屏幕底部走路、会爬上窗口的小机器人，也可以单独在任何 X11 桌面上运行。
+- 用 Rust 编写的[灵动岛](#灵动岛)：菜单栏下方的媒体、通知、计时器和剪贴板。
+- 修好 PRoot 下安卓常见的问题：rofi 的黑色圆角、浏览器启动就崩溃、无法调节亮度。
+- [自己的主题](#自己的外观)，有浅色和深色。`--theme=whitesur` 改用 WhiteSur。
+- 在手机上应用网格约半秒打开。MIT 许可证。
 
-- **一条命令，全部装好。** `./install.sh` 安装软件包、下载主题、装好附加组件，并设置面板、Dock 和快捷键。
-- **放心尝试。** 被替换的文件都会先备份，`./uninstall.sh` 可以全部还原。
-- **熟悉的快捷键。** Alt+Space 打开 Spotlight，Ctrl+Shift+3/4/5 截图，文件管理器里有快速预览（Quick Look），还有强制退出。
-- **Shell Bot，桌面小伙伴。** 一个会在屏幕上散步、爬上你的窗口、喜欢被摸头、在你专注时出去探险并带回纪念品的小机器人。
-- **Linux 上的灵动岛。** 用 Rust 原生编写，把媒体控制、通知、计时器和剪贴板放进菜单栏下方的胶囊里。
-- **手机上也流畅。** 应用网格有缓存，大约半秒就能打开；桌面依然是轻量的 XFCE。
-- **为 PRoot 而做。** 修好安卓上常见的问题：rofi 的黑色圆角、浏览器无法启动、PRoot 无法调节屏幕亮度。
-- **自己的外观。** MacDroid 自己绘制主题：像 Shell Bot 眼睛一样的圆角方形窗口按钮、青绿色强调色、磨砂 Dock 和两张壁纸，有浅色和深色。喜欢 WhiteSur？用 `--theme=whitesur`。
-- **开源**，MIT 许可证。
-
-**[三条命令安装 →](#安装)**
+[安装（三条命令）](#安装)
 
 ## 认识 Shell Bot
 
@@ -32,7 +28,7 @@
 
 Shell Bot 是 MacDroid 的小机器人。它住在灵动岛里，也会在屏幕底部散步。
 
-**只想要 Shell Bot？** 它也可以单独运行在任何 Linux 桌面上（XFCE、GNOME、KDE Plasma、Cinnamon、MATE）。在 Wayland 下它通过 XWayland 运行，只会爬到 X11 窗口上。一条命令，不需要 sudo，所有文件都在你的主目录里：
+Shell Bot 也可以单独运行在任何 Linux 桌面上（XFCE、GNOME、KDE Plasma、Cinnamon、MATE）。在 Wayland 下它通过 XWayland 运行，只会爬到 X11 窗口上。下面这条命令把它装进你的主目录，不需要 sudo：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bot.sh | sh
@@ -40,17 +36,17 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 右键点击它可以开始专注、查看收藏架、打开设置或退出。`sh get-shell-bot.sh --uninstall` 可以卸载。主页：**[sheldamm.github.io/MacDroid](https://sheldamm.github.io/MacDroid/)**。
 
-- **走路和跳跃。** 在地面上溜达，跳上 Dock 再跳下来。
-- **爬上你的窗口。** 时不时飞到窗口的标题栏上走一走，有时还在上面睡着。移动窗口它会跟着走；关闭窗口它就掉下来。
-- **喜欢被摸头。** 用鼠标在它头上来回蹭：会冒出小爱心，它会开心地脸红。
-- **休息时也不闲着。** 坐下、看看手里的小屏幕、擦擦脸、伸懒腰、打哈欠。
-- **专注时出去探险。** 开始专注（Focus）后它会走出屏幕，结束时带回一样东西：螺丝、贝壳、橡皮鸭……共 24 种可以收集。
-- **知道你的名字。** 给它起名字，它也会叫你的名字："Good morning, Mia!"
-- **会说话。** 通知和提醒会以气泡的形式从它嘴里说出来。
-- **可以拎起来。** 把它拖到任何地方，松手就会掉下来；放到窗口上方，它就落在窗口顶上。
-- **会反应。** 看着你的鼠标，靠近时挥手，跟着音乐跳舞，CPU 很热时冒汗，晚上会睡觉。
-- **照顾你。** 喝水、护眼、起身活动的提醒，以及 25 分钟专注模式。你生日那天它会戴上派对帽。
-- **很轻。** 在手机上只占约 1% 的 CPU，用 Rust 编写。
+它会做的事：
+
+- 在地面上走路，跳上 Dock 再跳下来。
+- 时不时飞到窗口的标题栏上走一走。移动窗口它会跟着走；关闭窗口它就掉下来。
+- 用鼠标在它头上来回蹭就是摸头：会冒出小爱心。
+- 休息时会看书、画画、喝咖啡、给植物浇水、颠球等等（共 22 种姿势，按时间挑选）。
+- 开始专注（Focus）后它会走出屏幕，结束时给收藏架带回一样东西（共 24 种）。
+- 会叫你的名字（"Good morning, Mia!"），通知会以气泡的形式从它嘴里说出来。
+- 可以拖到任何地方；松手就会掉下来，或者落在下方的窗口上。
+- 眼睛跟着鼠标，跟着音乐跳舞，晚上会睡觉，还会提醒你喝水、让眼睛休息和起身活动。你生日那天它会戴上派对帽。
+- 在手机上只占约 1% 的单核 CPU；它监听 X 服务器的窗口变化，而不是轮询。
 
 <br clear="right">
 
@@ -74,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 ![Shell Bot 的收藏架：已找到 24 件中的 14 件，以及一起的时间、专注次数、摸头次数、喝水杯数和休息次数](screenshots/shell-bot-shelf.png)
 
-可以在 **Dynamic Island 设置 › Shell Bot › Try an expression** 里试试各种表情，或者运行 `dynamic-island --robot happy`（还有 `pet`、`sit`、`climb`、`trip`、`back`、`birthday`、`stand`）。
+可以在 **Dynamic Island 设置 › Shell Bot › Try an expression** 里试试各种表情，或者运行 `dynamic-island --robot happy`（还有 `pet`、`sit`、`read`、`coffee`、`ball`、`climb`、`trip`、`back`、`birthday`、`stand`）。
 
 ## 灵动岛
 
@@ -84,11 +80,10 @@ curl -fsSL https://raw.githubusercontent.com/Sheldamm/MacDroid/main/get-shell-bo
 
 ![灵动岛仪表盘：时钟和天气、日历、媒体、快捷开关，以及 CPU、内存和磁盘](screenshots/island-dashboard.png)
 
-- **通知、媒体、计时器**，以及复制、截图和 Wi-Fi 的横幅。
-- **刘海模式。** 遇到最大化或贴边的窗口时会移到菜单栏里，不会挡住你的标签页。
-- **全屏时自动让开**，不打扰视频和全屏应用。
-- **仪表盘**（Ctrl+Alt+I）：时钟和天气、日历、音乐、快捷开关、系统监视器、剪贴板、计算器、笔记、提醒、健康和壁纸。
-- **设置窗口**，包括 Shell Bot 的所有选项。
+- 通知、媒体、计时器，以及复制、截图和 Wi-Fi 的横幅。
+- 遇到最大化或贴边的窗口时会移到菜单栏里变成刘海，不会挡住标签页；全屏视频和应用时自动隐藏。
+- 仪表盘（Ctrl+Alt+I）：时钟和天气、日历、音乐、快捷开关、系统监视器、剪贴板、计算器、笔记、提醒、健康和壁纸。
+- 设置窗口，包括 Shell Bot 的选项。
 - 屏幕尺寸变化时自动适应，例如旋转平板。
 
 ## 自己的外观
@@ -150,9 +145,9 @@ cd MacDroid
 
 它会从 `~/.local/share/macdroid/` 里最新的备份还原文件。
 
-## 喜欢吗？
+## 反馈
 
-如果 MacDroid 让你的设备有了 Mac 的感觉，请给仓库点个 Star ⭐。欢迎提交 Issue 和 Pull Request（中文也可以）。
+欢迎在 [Issues](https://github.com/Sheldamm/MacDroid/issues) 和 [Discussions](https://github.com/Sheldamm/MacDroid/discussions) 提交问题、建议和 Pull Request（中文也可以）。
 
 ## 许可证
 
